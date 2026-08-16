@@ -1,0 +1,1858 @@
+/* =====================================================================
+   سیستم مالی صرافی — لایه طراحی بصری (Enterprise Design System)
+   =====================================================================
+   نسخه: 2.0 — بازطراحی بصری درجه‌یک (Premium Enterprise UI)
+   این فایل فقط لایه ظاهری را تغییر می‌دهد. هیچ منطق محاسباتی،
+   حسابداری، گزارش‌گیری یا ساختار داده در این فایل وجود ندارد.
+
+   فهرست بخش‌ها:
+     01. وارد کردن فونت Vazirmatn (محلی + CDN پشتیبان)
+     02. توکن‌های طراحی پایه (Design Tokens) — مستقل از تم
+     03. تم‌ها: تاریک حرفه‌ای / نیمه‌تاریک اجرایی / روشن کورپوریت
+     04. ریست و پایه (Reset & Base)
+     05. تایپوگرافی و مقیاس متن
+     06. چیدمان کلی: Sidebar / Header / Main
+     07. کارت‌های داشبورد (Dashboard Cards)
+     08. بخش‌ها و سرتیترها (Sections)
+     09. جدول‌ها (Enterprise Tables)
+     10. وضعیت‌های مالی (Status Badges)
+     11. فرم‌ها و ورودی‌ها (Premium Forms)
+     12. دکمه‌ها (Buttons)
+     13. ویجت خزانه (Vault Widget)
+     14. تب‌های ارز (Currency Tabs)
+     15. باکس‌های خلاصه (Summary Boxes)
+     16. ماتریس موازنه صفر (Signature Element)
+     17. مودال‌ها (Modals)
+     18. پنل مدیریت مخفی (Hidden Admin Panel)
+     19. اسکرول‌بار سفارشی
+     20. چاپ (Print)
+     21. واکنش‌گرا (Responsive)
+     22. حرکت کاهش‌یافته (Reduced Motion / Accessibility)
+   ===================================================================== */
+
+
+/* =====================================================================
+   01. فونت Vazirmatn — نسخه محلی/آفلاین (بدون وابستگی به CDN)
+   =====================================================================
+   وضعیت نهایی: فایل واقعی فونت Variable (fonts/Vazirmatn[wght].woff2،
+   نسخه رسمی v33.003 از rastikerdar/vazirmatn) در پروژه قرار گرفته و
+   بلوک @font-face زیر فعال شده است. لینک CDN (jsDelivr) که پیش‌تر در
+   index.html و در پنجره‌های چاپ (app.js) استفاده می‌شد، حذف/جایگزین
+   شده است — برنامه اکنون بدون هیچ اتصال اینترنتی، فونت را به‌درستی
+   نمایش می‌دهد (الزام بخش نسخه دسکتاپ ویندوز/Electron آفلاین).
+   ===================================================================== */
+
+@font-face {
+    font-family: 'Vazirmatn';
+    src: url('../fonts/Vazirmatn[wght].woff2') format('woff2-variations'),
+         url('../fonts/Vazirmatn[wght].woff2') format('woff2');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+0000-00FF;
+}
+/* یادداشت (نسخه آفلاین نهایی): فایل واقعی فونت Variable اکنون در
+   fonts/Vazirmatn[wght].woff2 قرار دارد (نسخه رسمی rastikerdar/vazirmatn
+   v33.003). لینک CDN از index.html حذف شد — این بلوک اکنون تنها منبع
+   فونت برنامه است و بدون هیچ اتصال اینترنتی کار می‌کند. */
+
+/* فونت عددی کمکی برای ارقام مالی (تراز ستونی) — از فونت سیستم با
+   ویژگی tabular-nums استفاده می‌شود؛ نیازی به فایل اضافه نیست. */
+
+
+/* =====================================================================
+   02. توکن‌های طراحی پایه — مستقل از تم (در هر سه تم ثابت می‌مانند)
+   ===================================================================== */
+:root {
+    /* --- مقیاس فاصله‌گذاری (Spacing Scale) --- */
+    --space-2xs: 4px;
+    --space-xs:  8px;
+    --space-sm:  12px;
+    --space-md:  16px;
+    --space-lg:  24px;
+    --space-xl:  32px;
+    --space-2xl: 48px;
+
+    /* --- شعاع گوشه‌ها (Radius Scale) --- */
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-xl: 18px;
+    --radius-pill: 999px;
+
+    /* --- مقیاس تایپوگرافی --- */
+    --fs-2xs: 11px;
+    --fs-xs:  12px;
+    --fs-sm:  13px;
+    --fs-base:14px;
+    --fs-md:  15px;
+    --fs-lg:  17px;
+    --fs-xl:  20px;
+    --fs-2xl: 24px;
+    --fs-3xl: 30px;
+
+    /* --- ضخامت فونت --- */
+    --fw-regular:  400;
+    --fw-medium:   500;
+    --fw-semibold: 600;
+    --fw-bold:     700;
+    --fw-black:    800;
+
+    /* --- زمان‌بندی انیمیشن (Enterprise-grade: ظریف و سریع) --- */
+    --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+    --ease-out:      cubic-bezier(0, 0, 0.2, 1);
+    --ease-in-out:   cubic-bezier(0.4, 0, 0.6, 1);
+    --dur-instant: 100ms;
+    --dur-fast:    160ms;
+    --dur-base:    220ms;
+    --dur-slow:    340ms;
+
+    /* --- لایه‌بندی (Z-Index Scale) --- */
+    --z-sticky:   20;
+    --z-overlay:  1000;
+    --z-modal:    1001;
+    --z-admin:    9999;
+    --z-toast:    10000;
+
+    /* --- عرض‌های ثابت چیدمان --- */
+    --sidebar-width: 280px;
+    --sidebar-width-collapsed: 220px;
+}
+
+
+/* =====================================================================
+   03. تم‌ها — Dark Professional / Semi-Light Modern / Light Corporate
+   =====================================================================
+   هر تم شامل: سطوح پس‌زمینه، رنگ متن، رنگ برند، رنگ‌های وضعیت، حاشیه،
+   سایه، و توکن‌های مخصوص جدول/فرم/نوار اسکرول است.
+
+   نام متغیرهای زیر عمداً با نسخه قبلی پروژه سازگار نگه داشته شده‌اند
+   (bg-element, primary, success, danger, warning, text-muted) چون
+   app.js مستقیماً به آن‌ها در inline-style ارجاع می‌دهد. تغییر نام آن‌ها
+   باعث شکستن رنگ‌آمیزی پویا در جاوااسکریپت می‌شود.
+
+   یادداشت (بازطراحی رنگ): تم قبلی «نیمه‌تاریک اجرایی» با پس‌زمینه
+   تیره حذف شده و به‌جای آن «نیمه‌روشن مدرن» (Semi-Light Modern) با
+   پس‌زمینه روشن و سایه‌های نرم جایگزین شده است. سلکتور قدیمی
+   [data-theme="semi-dark"] به‌عنوان نام مستعار (alias) روی همین بلوک
+   جدید نگه داشته شده تا تنظیمات ذخیره‌شده کاربران قبلی در localStorage
+   بدون تغییر ساختار داده، هنوز به یک تم معتبر و هماهنگ اشاره کند.
+   ===================================================================== */
+
+/* ---------- تاریک حرفه‌ای (Dark Professional) — تم پیش‌فرض ---------- */
+:root[data-theme="dark"] {
+    color-scheme: dark;
+
+    /* سطوح پس‌زمینه (از تیره‌ترین به روشن‌ترین) */
+    --bg-main:     #0a0e17;
+    --bg-sidebar:  #10151f;
+    --bg-element:  #1a2230;
+    --bg-surface:  #1f2937;
+    --bg-elevated: #242e3f;
+    --bg-hover:    #2a3548;
+    --bg-input:    #0d1219;
+
+    /* متن */
+    --text-main:   #f3f5f9;
+    --text-muted:  #94a3b8;
+    --text-faint:  #5e6b80;
+    --text-on-accent: #ffffff;
+
+    /* برند / اکشن اصلی — آبی استاندارد سازمانی (Primary Brand Blue) */
+    --primary:        #2563eb;
+    --primary-hover:  #3b76ef;
+    --primary-soft:   rgba(37, 99, 235, 0.16);
+    --primary-border: rgba(37, 99, 235, 0.38);
+    --accent-secondary: #2563eb;
+
+    /* وضعیت‌های مالی */
+    --success:        #16a34a;
+    --success-soft:   rgba(22, 163, 74, 0.14);
+    --success-border: rgba(22, 163, 74, 0.34);
+    --danger:          #dc2626;
+    --danger-soft:    rgba(220, 38, 38, 0.14);
+    --danger-border:  rgba(220, 38, 38, 0.34);
+    --warning:         #f0a93e;
+    --warning-soft:   rgba(240, 169, 62, 0.14);
+    --warning-border: rgba(240, 169, 62, 0.34);
+    --purple:          #a78bfa;
+    --purple-soft:    rgba(167, 139, 250, 0.13);
+
+    /* حاشیه‌ها و خطوط جداکننده */
+    --border:        #28324285;
+    --border-strong: #3a465c;
+    --border-faint:  #1c2533;
+
+    /* سایه‌ها (Premium / لایه‌ای) */
+    --shadow-color: 220 60% 2%;
+    --shadow-xs: 0 1px 2px hsl(var(--shadow-color) / 0.5);
+    --shadow-sm: 0 2px 6px hsl(var(--shadow-color) / 0.45), 0 1px 2px hsl(var(--shadow-color) / 0.35);
+    --shadow-md: 0 6px 18px hsl(var(--shadow-color) / 0.42), 0 2px 6px hsl(var(--shadow-color) / 0.3);
+    --shadow-lg: 0 16px 40px hsl(var(--shadow-color) / 0.45), 0 4px 12px hsl(var(--shadow-color) / 0.3);
+    --shadow-glow-primary: 0 0 0 3px var(--primary-soft);
+    --shadow-inset: inset 0 1px 0 rgba(255,255,255,0.03);
+
+    /* مخصوص ماتریس موازنه صفر */
+    --matrix-green-bg: rgba(34, 197, 138, 0.10);
+    --matrix-red-bg:   rgba(240, 85, 106, 0.10);
+    --matrix-neutral-bg: var(--bg-elevated);
+
+    /* جدول */
+    --table-header-bg: #161d2a;
+    --table-row-alt:   rgba(255, 255, 255, 0.018);
+    --table-row-hover: rgba(37, 99, 235, 0.07);
+
+    /* سایر */
+    --shadow: rgba(0, 0, 0, 0.35); /* سازگاری با ارجاع قدیمی احتمالی */
+    --scrollbar-thumb: #3a465c;
+    --scrollbar-track: transparent;
+    --focus-ring: 0 0 0 3px var(--primary-soft), 0 0 0 1px var(--primary);
+}
+
+/* ---------- طبیعت (Nature) ----------
+   جایگزین تم قبلی «نیمه‌روشن مدرن». به‌جای آبی سازمانی خنثی، از پالت
+   گرم و آرام سبز جنگلی + کرم/شنی + زمینی الهام گرفته شده — برای حس
+   دلنشین و غیرخسته‌کننده در استفاده‌ی روزمره طولانی. سلکتورهای قدیمی
+   semi-light/semi-dark به‌عنوان نام مستعار (alias) روی همین بلوک نگه
+   داشته شده‌اند تا تنظیمات ذخیره‌شده کاربران قبلی هم بدون تغییر ساختار
+   داده، همچنان به یک تم معتبر و هماهنگ اشاره کنند. */
+:root[data-theme="nature"],
+:root[data-theme="semi-light"],
+:root[data-theme="semi-dark"] {
+    color-scheme: light;
+
+    --bg-main:     #f3f0e4;
+    --bg-sidebar:  #eef1e2;
+    --bg-element:  #e8e2cd;
+    --bg-surface:  #fdfcf6;
+    --bg-elevated: #ffffff;
+    --bg-hover:    #eef3e4;
+    --bg-input:    #ffffff;
+
+    --text-main:   #2f2a1e;
+    --text-muted:  #6b6350;
+    --text-faint:  #a39c86;
+    --text-on-accent: #ffffff;
+
+    /* برند اصلی: سبز جنگلی به‌جای آبی سازمانی خنثی */
+    --primary:        #2f6f4f;
+    --primary-hover:  #3a8760;
+    --primary-soft:   rgba(47, 111, 79, 0.12);
+    --primary-border: rgba(47, 111, 79, 0.32);
+    --accent-secondary: #2f6f4f;
+
+    /* سبز برگ برای موفقیت (کمی متفاوت از primary تا همچنان قابل تمایز
+       باشد)، رنگ خاکی/کوره‌ای (Terracotta) برای خطر، کهربایی برای هشدار */
+    --success:        #4c9a5b;
+    --success-soft:   rgba(76, 154, 91, 0.12);
+    --success-border: rgba(76, 154, 91, 0.3);
+    --danger:          #b5482f;
+    --danger-soft:    rgba(181, 72, 47, 0.12);
+    --danger-border:  rgba(181, 72, 47, 0.3);
+    --warning:         #c98a2b;
+    --warning-soft:   rgba(201, 138, 43, 0.13);
+    --warning-border: rgba(201, 138, 43, 0.32);
+    --purple:          #8a6fae;
+    --purple-soft:    rgba(138, 111, 174, 0.12);
+
+    --border:        #ddd5bb;
+    --border-strong: #c7bc9a;
+    --border-faint:  #ece6d2;
+
+    --shadow-color: 95 30% 18%;
+    --shadow-xs: 0 1px 3px hsl(var(--shadow-color) / 0.09);
+    --shadow-sm: 0 3px 8px hsl(var(--shadow-color) / 0.11), 0 1px 3px hsl(var(--shadow-color) / 0.07);
+    --shadow-md: 0 8px 22px hsl(var(--shadow-color) / 0.13), 0 3px 8px hsl(var(--shadow-color) / 0.07);
+    --shadow-lg: 0 18px 44px hsl(var(--shadow-color) / 0.17), 0 5px 14px hsl(var(--shadow-color) / 0.08);
+    --shadow-glow-primary: 0 0 0 3px var(--primary-soft);
+    --shadow-inset: inset 0 1px 0 rgba(255,255,255,0.7);
+
+    --matrix-green-bg: rgba(76, 154, 91, 0.08);
+    --matrix-red-bg:   rgba(181, 72, 47, 0.08);
+    --matrix-neutral-bg: var(--bg-elevated);
+
+    --table-header-bg: #ece6d2;
+    --table-row-alt:   rgba(47, 42, 30, 0.02);
+    --table-row-hover: rgba(47, 111, 79, 0.05);
+
+    --shadow: rgba(47, 42, 30, 0.1);
+    --scrollbar-thumb: #c7bc9a;
+    --scrollbar-track: transparent;
+    --focus-ring: 0 0 0 3px var(--primary-soft), 0 0 0 1px var(--primary);
+}
+
+/* ---------- روشن کورپوریت (Light Corporate) ---------- */
+:root[data-theme="light"] {
+    color-scheme: light;
+
+    --bg-main:     #f5f6f8;
+    --bg-sidebar:  #ffffff;
+    --bg-element:  #eef0f4;
+    --bg-surface:  #ffffff;
+    --bg-elevated: #ffffff;
+    --bg-hover:    #f1f3f7;
+    --bg-input:    #ffffff;
+
+    --text-main:   #161b22;
+    --text-muted:  #5b6470;
+    --text-faint:  #93989fb6;
+    --text-on-accent: #ffffff;
+
+    /* برند / اکشن اصلی — همان آبی استاندارد سازمانی، تطبیق‌یافته
+       برای کنتراست کافی روی پس‌زمینه روشن */
+    --primary:        #2563eb;
+    --primary-hover:  #1d4fc4;
+    --primary-soft:   rgba(37, 99, 235, 0.10);
+    --primary-border: rgba(37, 99, 235, 0.30);
+    --accent-secondary: #2563eb;
+
+    --success:        #16a34a;
+    --success-soft:   rgba(22, 163, 74, 0.10);
+    --success-border: rgba(22, 163, 74, 0.28);
+    --danger:          #dc2626;
+    --danger-soft:    rgba(220, 38, 38, 0.10);
+    --danger-border:  rgba(220, 38, 38, 0.28);
+    --warning:         #b3740c;
+    --warning-soft:   rgba(179, 116, 12, 0.11);
+    --warning-border: rgba(179, 116, 12, 0.3);
+    --purple:          #7c5fd6;
+    --purple-soft:    rgba(124, 95, 214, 0.10);
+
+    --border:        #dde1e8;
+    --border-strong: #c5cbd6;
+    --border-faint:  #ebedf1;
+
+    --shadow-color: 220 25% 30%;
+    --shadow-xs: 0 1px 2px hsl(var(--shadow-color) / 0.06);
+    --shadow-sm: 0 2px 6px hsl(var(--shadow-color) / 0.07), 0 1px 2px hsl(var(--shadow-color) / 0.05);
+    --shadow-md: 0 6px 18px hsl(var(--shadow-color) / 0.09), 0 2px 6px hsl(var(--shadow-color) / 0.05);
+    --shadow-lg: 0 16px 40px hsl(var(--shadow-color) / 0.12), 0 4px 12px hsl(var(--shadow-color) / 0.06);
+    --shadow-glow-primary: 0 0 0 3px var(--primary-soft);
+    --shadow-inset: inset 0 1px 0 rgba(255,255,255,0.6);
+
+    --matrix-green-bg: rgba(12, 143, 94, 0.07);
+    --matrix-red-bg:   rgba(210, 58, 79, 0.07);
+    --matrix-neutral-bg: var(--bg-elevated);
+
+    --table-header-bg: #f7f8fa;
+    --table-row-alt:   rgba(16, 24, 40, 0.014);
+    --table-row-hover: rgba(37, 99, 235, 0.045);
+
+    --shadow: rgba(20, 24, 33, 0.08);
+    --scrollbar-thumb: #c5cbd6;
+    --scrollbar-track: transparent;
+    --focus-ring: 0 0 0 3px var(--primary-soft), 0 0 0 1px var(--primary);
+}
+
+
+/* =====================================================================
+   04. ریست و پایه (Reset & Base)
+   ===================================================================== */
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Vazirmatn', Tahoma, sans-serif;
+}
+
+html {
+    /* جلوگیری از پرش رنگ هنگام تعویض تم */
+    color-scheme: dark light;
+}
+
+body {
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+    font-size: var(--fs-base);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    transition: background-color var(--dur-base) var(--ease-standard),
+                color var(--dur-base) var(--ease-standard);
+}
+
+/* ارقام مالی همیشه هم‌عرض (تراز ستونی کامل در جداول) */
+[dir="ltr"],
+.tabular-nums,
+td[dir="ltr"] {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1, 'lnum' 1;
+}
+
+a { color: var(--primary); }
+
+::selection {
+    background: var(--primary-soft);
+    color: var(--text-main);
+}
+
+
+/* =====================================================================
+   05. تایپوگرافی
+   ===================================================================== */
+h1, h2, h3, h4, h5, h6 {
+    font-weight: var(--fw-bold);
+    letter-spacing: -0.01em;
+    color: var(--text-main);
+}
+
+h2 { font-size: var(--fs-2xl); }
+h3 { font-size: var(--fs-lg); }
+h4 { font-size: var(--fs-base); }
+h5 { font-size: var(--fs-sm); }
+
+p { color: var(--text-muted); }
+
+strong, b { font-weight: var(--fw-bold); }
+
+
+/* =====================================================================
+   06. چیدمان کلی — Sidebar / Header / Main
+   ===================================================================== */
+
+/* ---------- نوار کناری ---------- */
+.sidebar {
+    width: var(--sidebar-width);
+    background-color: var(--bg-sidebar);
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid var(--border);
+    z-index: 10;
+    flex-shrink: 0;
+    box-shadow: var(--shadow-sm);
+    transition: width var(--dur-base) var(--ease-standard),
+                background-color var(--dur-base) var(--ease-standard),
+                border-color var(--dur-base) var(--ease-standard);
+}
+
+.sidebar-brand {
+    padding: var(--space-lg) var(--space-md);
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+}
+
+.sidebar-brand img {
+    max-width: 100%;
+    height: 70px;
+    object-fit: contain;
+    margin-bottom: var(--space-sm);
+    border-radius: 0;
+    background: transparent;
+}
+
+.sidebar-brand h3 {
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-bold);
+    color: var(--text-main);
+    line-height: 1.6;
+    letter-spacing: -0.005em;
+}
+
+.sidebar-menu {
+    list-style: none;
+    padding: var(--space-sm) var(--space-sm);
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sidebar-menu li {
+    padding: 12px var(--space-md);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+    font-weight: var(--fw-medium);
+    border-radius: var(--radius-md);
+    position: relative;
+    user-select: none;
+    transition: background-color var(--dur-fast) var(--ease-standard),
+                color var(--dur-fast) var(--ease-standard),
+                transform var(--dur-fast) var(--ease-standard);
+}
+
+.sidebar-menu li::before {
+    /* نشانگر فعال — خط ظریف کنار آیتم، جایگزین حاشیه ضخیم قبلی */
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: -10px;
+    transform: translateY(-50%) scaleY(0);
+    width: 3px;
+    height: 60%;
+    border-radius: var(--radius-pill);
+    background: var(--primary);
+    transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.sidebar-menu li:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-main);
+}
+
+.sidebar-menu li.active {
+    background-color: var(--primary-soft);
+    color: var(--text-main);
+    font-weight: var(--fw-semibold);
+}
+
+.sidebar-menu li.active::before {
+    transform: translateY(-50%) scaleY(1);
+}
+
+.sidebar-footer {
+    padding: var(--space-md);
+    border-top: 1px solid var(--border);
+}
+
+/* ---------- بدنه اصلی ---------- */
+.main-wrapper {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+    min-width: 0;
+    background-color: var(--bg-main);
+}
+
+/* ---------- هدر ---------- */
+header {
+    background-color: var(--bg-sidebar);
+    padding: 18px var(--space-xl);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    box-shadow: var(--shadow-xs);
+    position: relative;
+    z-index: 5;
+}
+
+header h2 {
+    font-size: var(--fs-2xl);
+    font-weight: var(--fw-bold);
+    letter-spacing: -0.015em;
+}
+
+.header-meta {
+    display: flex;
+    gap: var(--space-lg);
+    font-size: var(--fs-md);
+    color: var(--text-main);
+    font-weight: var(--fw-bold);
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.header-meta span,
+.header-meta strong {
+    font-variant-numeric: tabular-nums;
+}
+
+#lblGlobalLiveTime {
+    font-size: var(--fs-lg);
+    font-weight: var(--fw-black);
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    background: var(--success-soft);
+    border: 1px solid var(--success-border);
+    letter-spacing: 0.01em;
+}
+
+/* ---------- بدنه محتوا ---------- */
+.content-body {
+    flex: 1;
+    padding: var(--space-xl);
+    overflow-y: auto;
+    scroll-behavior: smooth;
+}
+
+
+/* =====================================================================
+   07. تب‌ها (محتوا)
+   ===================================================================== */
+.tab-pane {
+    display: none;
+}
+
+.tab-pane.active {
+    display: block;
+    animation: luxFadeIn var(--dur-slow) var(--ease-out);
+}
+
+@keyframes luxFadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+
+/* =====================================================================
+   08. جستجو
+   ===================================================================== */
+.search-input-lux {
+    width: 100%;
+    padding: 13px var(--space-md);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg-input);
+    color: var(--text-main);
+    font-size: var(--fs-sm);
+    outline: none;
+    transition: border-color var(--dur-fast) var(--ease-standard),
+                box-shadow var(--dur-fast) var(--ease-standard),
+                background-color var(--dur-fast) var(--ease-standard);
+    margin-bottom: var(--space-md);
+    box-shadow: var(--shadow-inset);
+}
+
+.search-input-lux::placeholder {
+    color: var(--text-faint);
+}
+
+.search-input-lux:hover {
+    border-color: var(--border-strong);
+}
+
+.search-input-lux:focus {
+    border-color: var(--primary);
+    box-shadow: var(--shadow-glow-primary);
+    background: var(--bg-surface);
+}
+
+
+/* =====================================================================
+   09. نوار نرخ ارز (Rates Ribbon)
+   ===================================================================== */
+.rates-ribbon-widget {
+    background: var(--bg-sidebar);
+    border: 1px solid var(--border);
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--radius-md);
+    margin-bottom: var(--space-md);
+    display: flex;
+    gap: var(--space-lg);
+    align-items: center;
+    font-size: var(--fs-md);
+    overflow-x: auto;
+    font-weight: var(--fw-bold);
+    flex-wrap: wrap;
+    box-shadow: var(--shadow-xs);
+    transition: background-color var(--dur-base) var(--ease-standard),
+                border-color var(--dur-base) var(--ease-standard);
+}
+
+.rates-ribbon-widget span {
+    font-variant-numeric: tabular-nums;
+}
+
+
+/* =====================================================================
+   10. چیدمان شبکه‌ای (Grid Layouts)
+   ===================================================================== */
+.grid-two-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-lg);
+    margin-bottom: var(--space-lg);
+}
+
+
+/* =====================================================================
+   11. کارت‌های داشبورد (Dashboard Cards)
+   ===================================================================== */
+.card {
+    background-color: var(--bg-sidebar);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: var(--space-lg);
+    box-shadow: var(--shadow-sm);
+    position: relative;
+    overflow: hidden;
+    transition: transform var(--dur-fast) var(--ease-out),
+                box-shadow var(--dur-fast) var(--ease-out),
+                border-color var(--dur-fast) var(--ease-out);
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--border-strong);
+}
+
+.card::after {
+    /* لایه ظریف نور بالا برای حس سطح پرمیوم (Premium Surface) */
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(255,255,255,0.025), transparent 40%);
+    pointer-events: none;
+}
+
+.card h4 {
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+    margin-bottom: var(--space-xs);
+    font-weight: var(--fw-semibold);
+    letter-spacing: 0.01em;
+}
+
+.card .value {
+    font-size: var(--fs-3xl);
+    font-weight: var(--fw-black);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+}
+
+.card-primary { border-right: 3px solid var(--primary); }
+.card-warning { border-right: 3px solid var(--warning); }
+.card-success { border-right: 3px solid var(--success); }
+.card-purple  { border-right: 3px solid var(--purple); }
+
+/* کارت‌های خلاصه مالی با حاشیه پویا — رنگ بر اساس مقدار لحظه‌ای توسط
+   app.js (renderDashboard) تعیین می‌شود: مثبت=سبز، منفی=قرمز، صفر=آبی.
+   این سه کلاس جایگزین رنگ‌های ثابت قبلی روی کارت‌های «عواید و مصارف»
+   و «بیلانس متفرقه» شده‌اند. */
+.card-dynamic-positive { border-right: 3px solid var(--success) !important; }
+.card-dynamic-negative { border-right: 3px solid var(--danger)  !important; }
+.card-dynamic-zero     { border-right: 3px solid var(--primary) !important; }
+
+/* کارت‌های خلاصه مالی داشبورد — بازطراحی شده تا تمرکز کامل بصری روی
+   عدد اصلی باشد (درخواست: عدد حداقل ۲ برابر بزرگ‌تر از قبل، فضای کارت
+   بهتر استفاده شود، ظاهر Enterprise). */
+.card-financial-summary {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: var(--space-lg);
+    min-height: 128px;
+    gap: 8px;
+}
+.card-financial-summary h4 {
+    font-size: 12px;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    font-weight: var(--fw-bold);
+    margin-bottom: 0;
+}
+.card-financial-summary .value {
+    /* [برطرف شد] این عدد قبلاً 42px بود و کاربر گزارش داد بیش از حد
+       بزرگ است؛ به کمتر از نصف (20px) کاهش یافت. */
+    font-size: 20px;
+    line-height: 1.15;
+    text-align: center;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+/* عدد داخل این کارت‌ها به‌صورت <span class="status-credit/debit"> توسط
+   app.js رندر می‌شود؛ آن کلاس معمولاً برای نشان‌های کوچک (Badge) طراحی
+   شده (فونت کوچک، پدینگ، پس‌زمینه، نقطه‌ی رنگی). این بخش دقیقاً همان
+   ظاهر Badge را — فقط داخل این دو کارت خلاصه مالی — خنثی می‌کند تا رنگ
+   طلبکار/بدهکار حفظ شود اما اندازه واقعی عدد اعمال گردد. */
+.card-financial-summary .value span.status-credit,
+.card-financial-summary .value span.status-debit {
+    display: inline;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: 0;
+}
+.card-financial-summary .value span.status-credit::before,
+.card-financial-summary .value span.status-debit::before {
+    display: none;
+}
+@media (max-width: 600px) {
+    .card-financial-summary { min-height: 108px; padding: var(--space-md); }
+    .card-financial-summary .value { font-size: 15px; }
+}
+
+
+/* =====================================================================
+   12. بخش‌ها و سرتیترها (Sections)
+   ===================================================================== */
+.section-block {
+    margin-bottom: var(--space-lg);
+}
+
+.section-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--space-md);
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+}
+
+.section-header-row h3 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+}
+
+
+/* =====================================================================
+   13. جدول‌ها — Enterprise Tables
+   =====================================================================
+   ویژگی‌ها: هدر چسبان (Sticky)، ردیف‌های زبرا، هاور برجسته، حاشیه
+   پرمیوم، فاصله‌گذاری بهتر، اسکرول روان. مکان جداول در HTML دست‌نخورده
+   باقی مانده؛ فقط ظاهر ارتقا یافته است.
+   ===================================================================== */
+.table-responsive {
+    width: 100%;
+    overflow: auto;
+    background-color: var(--bg-sidebar);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    /* حداکثر ارتفاع برای فعال‌سازی هدر چسبان در جداول بلند، بدون
+       تغییر مکان جدول در صفحه */
+    max-height: 70vh;
+    position: relative;
+}
+
+table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    text-align: right;
+    font-size: var(--fs-sm);
+}
+
+thead {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky);
+}
+
+th, td {
+    padding: 13px var(--space-md);
+    border-bottom: 1px solid var(--border);
+}
+
+th {
+    background-color: var(--table-header-bg);
+    color: var(--text-muted);
+    font-weight: var(--fw-bold);
+    font-size: var(--fs-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    box-shadow: inset 0 -1px 0 var(--border-strong), inset 0 1px 0 var(--border-faint);
+}
+
+/* [برطرف شد] «بک‌گراند ردیف عنوان‌ها تا گوشه‌ی جدول نمی‌رسد و زشت شده»:
+   ترکیب position:sticky (روی thead) با overflow:auto + border-radius
+   روی ظرف بیرونی (.table-responsive) یک ایراد شناخته‌شده‌ی مرورگرهای
+   مبتنی بر Chromium است — پس‌زمینه‌ی عنصر sticky گاهی از گردی گوشه‌ی
+   ظرف والد عبور می‌کند و یک فاصله‌ی سفید/شفاف در گوشه باقی می‌گذارد.
+   راه‌حل: خود گردیِ گوشه مستقیماً روی سلول‌های گوشه‌ی هدر اعمال می‌شود
+   تا صرف‌نظر از رفتار کلیپ‌کردن ظرف بیرونی، همیشه درست باشد. (صفحه
+   RTL است؛ پس اولین ستون سمت راست و آخرین ستون سمت چپ قرار دارد.)
+*/
+thead tr:first-child th:first-child { border-top-right-radius: var(--radius-lg); }
+thead tr:first-child th:last-child  { border-top-left-radius:  var(--radius-lg); }
+
+td {
+    color: var(--text-main);
+    transition: background-color var(--dur-instant) var(--ease-standard);
+}
+
+/* [جدید] جدول فشرده و بولد — برای بیلانس عمومی و بیلانس متفرقه: به
+   درخواست کاربر، فونت کد/نام/مبالغ مشتریان بولدتر می‌شود اما اندازه‌ی
+   سلول‌ها بزرگ نمی‌شود (پدینگ کمتر از حالت عادی) تا داده‌ی بیشتری در
+   یک صفحه جا شود. */
+.table-compact-bold th,
+.table-compact-bold td {
+    padding: 7px 10px;
+    font-weight: 700;
+}
+.table-compact-bold th {
+    font-weight: var(--fw-bold);
+}
+
+/* ردیف‌های زبرا (Zebra Rows) — ادغام نرم با هاور */
+tbody tr:nth-child(even) td {
+    background-color: var(--table-row-alt);
+}
+
+tbody tr:last-child td {
+    border-bottom: none;
+}
+
+tbody tr {
+    transition: background-color var(--dur-instant) var(--ease-standard);
+}
+
+tbody tr:hover td {
+    background-color: var(--table-row-hover);
+}
+
+/* اسکرول روان افقی روی جدول‌های پهن (موبایل/کم‌عرض) */
+.table-responsive {
+    scrollbar-gutter: stable;
+}
+
+/* خط ظریف جداکننده عمودی بین ستون‌ها برای خوانایی اعداد مالی بیشتر */
+th:not(:last-child),
+td:not(:last-child) {
+    border-left: 1px solid var(--border-faint);
+}
+[dir="rtl"] th:not(:last-child),
+[dir="rtl"] td:not(:last-child) {
+    border-left: none;
+    border-right: 1px solid var(--border-faint);
+}
+
+/* =====================================================================
+   رفع مشکل عرض ستون‌ها (Fix: Column Width Mismatch)
+   =====================================================================
+   مشکل قبلی: با table-layout پیش‌فرض (auto)، مرورگر فضای اضافی جدول را
+   عمدتاً به ستون‌هایی می‌داد که محتوای «کوتاه اما کشدار» دارند — دقیقاً
+   وضعیت ستون آخر «عملیات» که فقط یک دکمه کوچک در خود دارد. نتیجه این
+   بود که این ستون خیلی پهن‌تر از محتوای واقعی‌اش رندر می‌شد و بین دکمه
+   و لبه‌ی جدول یک فضای خالی نامتوازن دیده می‌شد (دقیقاً طبق گزارش، در
+   جدول مشتریان بیلانس عمومی).
+   راه‌حل: آخرین ستون هر جدول (که در تمام جداول این پروژه همیشه ستون
+   «عملیات» است) به‌صورت عمومی و بدون نیاز به تغییر ساختار HTML، به
+   کمترین عرض ممکن (shrink-to-fit) محدود می‌شود؛ فضای اضافی جدول به‌جای
+   آن، بین ستون‌های محتوایی (نام، شرح و...) که واقعاً به فضای بیشتر نیاز
+   دارند تقسیم می‌شود. جدول‌هایی که از قبل عرض دقیق برای ستون آخر
+   تعریف کرده‌اند (مثل style="width:140px" در جدول دفتر مشتری) بدون
+   تغییر باقی می‌مانند، چون استایل inline همیشه اولویت بالاتری از این
+   قانون کلی دارد. */
+th:last-child,
+td:last-child {
+    width: 1%;
+    white-space: nowrap;
+}
+
+
+/* =====================================================================
+   14. وضعیت‌های مالی — Status Badges
+   =====================================================================
+   کلاس‌های .status-credit / .status-debit مستقیماً توسط app.js به
+   صورت پویا اختصاص داده می‌شوند (طلبکار/بدهکار، رسید/برد). این کلاس‌ها
+   تغییر نام داده نشده‌اند — فقط ظاهرشان از متن رنگی ساده به نشان
+   (Badge) درجه‌یک حسابداری ارتقا یافته است.
+   ===================================================================== */
+.status-credit,
+.status-debit {
+    font-weight: var(--fw-bold);
+    font-variant-numeric: tabular-nums;
+}
+
+.status-credit { color: var(--success) !important; }
+.status-debit  { color: var(--danger)  !important; }
+
+/* نشان وضعیت (Badge) — فقط برای سلول‌های متنیِ وضعیت خالص (مثل ستون
+   «وضعیت تراز»: طلبکار/بدهکار، یا ستون «وضعیت»: فعال/غیرفعال) که با
+   <span> پیچیده شده‌اند. روی سلول‌های عددیِ تراز ارز که با dir="ltr"
+   و text-align:center نوشته می‌شوند عمداً اعمال نمی‌شود، چون آن سلول‌ها
+   باید فقط عدد خالص و هم‌تراز با ستون‌های دیگر بمانند — نشان دیداری
+   اضافه روی آن‌ها صرفاً تزئین بی‌هدف و مخل خوانایی جدول مالی می‌شود. */
+span.status-credit,
+span.status-debit {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    font-size: var(--fs-xs);
+}
+
+span.status-credit {
+    background: var(--success-soft);
+    border: 1px solid var(--success-border);
+}
+
+span.status-debit {
+    background: var(--danger-soft);
+    border: 1px solid var(--danger-border);
+}
+
+span.status-credit::before,
+span.status-debit::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+}
+
+
+/* =====================================================================
+   15. فرم‌ها — Premium Forms
+   =====================================================================
+   مکان فرم‌ها در HTML دست‌نخورده مانده. ورودی‌ها، select ها و لیبل‌ها
+   ارتقا یافته‌اند: حالت فوکوس واضح، حالت اعتبارسنجی، فاصله‌گذاری بهتر.
+   ===================================================================== */
+.form-panel {
+    background-color: var(--bg-sidebar);
+    border: 1px solid var(--border);
+    padding: var(--space-lg);
+    border-radius: var(--radius-lg);
+    margin-bottom: var(--space-lg);
+    box-shadow: var(--shadow-sm);
+}
+
+/* ===== زیرتب‌های صفحه تنظیمات (عمومی/رمز عبور/پشتیبان‌گیری) ===== */
+.settings-subnav-btn {
+    background: var(--bg-element);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    padding: 10px 18px;
+    border-radius: var(--radius-md, 8px);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: inherit;
+}
+.settings-subnav-btn:hover {
+    color: var(--text-main);
+    border-color: var(--primary);
+}
+.settings-subnav-btn.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+}
+.settings-subtab { display: none; }
+.settings-subtab.active { display: block; animation: fadeIn 0.15s ease; }
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-md);
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-bottom: var(--space-md);
+}
+
+.form-group label {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    font-weight: var(--fw-semibold);
+    letter-spacing: 0.01em;
+}
+
+input, select {
+    background-color: var(--bg-input);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    padding: 12px var(--space-md);
+    border-radius: var(--radius-sm);
+    font-size: var(--fs-base);
+    outline: none;
+    box-shadow: var(--shadow-inset);
+    transition: border-color var(--dur-fast) var(--ease-standard),
+                box-shadow var(--dur-fast) var(--ease-standard),
+                background-color var(--dur-fast) var(--ease-standard);
+}
+
+input::placeholder {
+    color: var(--text-faint);
+}
+
+input:hover, select:hover {
+    border-color: var(--border-strong);
+}
+
+input:focus, select:focus {
+    border-color: var(--primary);
+    box-shadow: var(--shadow-glow-primary);
+    background-color: var(--bg-surface);
+}
+
+input[disabled], select[disabled] {
+    /* توجه: عمداً از opacity برای کم‌رنگ کردن کل فیلد استفاده نشده،
+       چون متن داخل فیلدهای غیرفعال (مثل نرخ پایه USD=1) در نرم‌افزار
+       مالی باید همچنان کاملاً خوانا بماند؛ فقط حس "غیرقابل ویرایش"
+       باید منتقل شود، نه حس "غیرقابل خواندن". این مشکل به‌خصوص در تم
+       روشن باعث افت شدید کنتراست متن می‌شد و در این نسخه رفع شده است. */
+    cursor: not-allowed;
+    background-color: var(--bg-element);
+    color: var(--text-muted);
+    border-style: dashed;
+    border-color: var(--border-faint);
+}
+
+input[readonly] {
+    background-color: var(--bg-element);
+    cursor: default;
+}
+
+select {
+    cursor: pointer;
+    /* فلش سفارشی برای select — به‌صورت SVG درون‌خطی (پایدارتر از ترفند
+       گرادیان مثلثی در مرورگرهای مختلف) و عمداً سمت راست قرار گرفته،
+       چون در چیدمان RTL مقدار انتخاب‌شده (مثل "USD") سمت راست فیلد
+       نمایش داده می‌شود و فلش باید کنار همان مقدار باشد، نه سمت چپ. */
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%2394a3b8' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-position: left 14px center;
+    background-size: 10px 6px;
+    background-repeat: no-repeat;
+    padding-left: 34px;
+}
+
+/* فیلدهای select داخل تم‌های روشن (روشن کورپوریت / طبیعت) به
+   فلش با کنتراست بیشتر نیاز دارند */
+:root[data-theme="light"] select,
+:root[data-theme="nature"] select,
+:root[data-theme="semi-light"] select,
+:root[data-theme="semi-dark"] select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%235b6470' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* حالت اعتبارسنجی نامعتبر — برای فعال‌سازی کافیست app.js کلاس
+   "input-invalid" را روی فیلد مربوطه اضافه کند (در صورت نیاز آینده) */
+input.input-invalid, select.input-invalid {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px var(--danger-soft);
+}
+
+/* فیلد فقط‌خواندنی شماره سند — نمایش برجسته‌تر به‌عنوان مقدار سیستمی */
+#ftxVoucherNum {
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--fw-bold);
+    letter-spacing: 0.02em;
+}
+
+
+/* =====================================================================
+   16. دکمه‌ها — Buttons
+   ===================================================================== */
+.btn {
+    padding: 12px 22px;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    cursor: pointer;
+    font-weight: var(--fw-bold);
+    font-size: var(--fs-sm);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-xs);
+    white-space: nowrap;
+    position: relative;
+    transition: background-color var(--dur-fast) var(--ease-standard),
+                border-color var(--dur-fast) var(--ease-standard),
+                box-shadow var(--dur-fast) var(--ease-standard),
+                transform var(--dur-instant) var(--ease-standard),
+                filter var(--dur-fast) var(--ease-standard);
+}
+
+.btn:hover  { filter: brightness(1.08); box-shadow: var(--shadow-sm); }
+.btn:active { transform: scale(0.97); filter: brightness(0.97); }
+
+.btn:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+}
+
+.btn-primary   { background-color: var(--primary);   color: var(--text-on-accent); }
+.btn-danger    { background-color: var(--danger);    color: #fff; }
+.btn-success   { background-color: var(--success);   color: #fff; }
+.btn-warning   { background-color: var(--warning);   color: #1a1408; }
+.btn-secondary { background-color: var(--bg-element); color: var(--text-main); border-color: var(--border); }
+
+
+/* =====================================================================
+   17. ویجت خزانه — Vault Widget
+   ===================================================================== */
+/* هم‌سان با .rates-ribbon-widget (نوار نرخ اسعار) — همان پس‌زمینه،
+   حاشیه، تراکم فاصله‌گذاری و سایه، برای یکپارچگی بصری کامل بین «نرخ
+   اسعار» و «خزانه» در بخش بیلانس عمومی */
+.vault-linear-widget {
+    background: var(--bg-sidebar);
+    border: 1px solid var(--border);
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--radius-md);
+    margin-bottom: var(--space-lg);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-md);
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-xs);
+    transition: background-color var(--dur-base) var(--ease-standard),
+                border-color var(--dur-base) var(--ease-standard);
+}
+
+.vault-linear-widget h5 {
+    font-size: var(--fs-md);
+    color: var(--text-muted);
+    font-weight: var(--fw-bold);
+    white-space: nowrap;
+}
+
+.vault-container-items {
+    display: flex;
+    gap: var(--space-sm);
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+}
+
+.horizontal-item {
+    background: var(--bg-element);
+    border: 1px solid var(--border-faint);
+    padding: 10px 18px;
+    border-radius: var(--radius-md);
+    font-size: var(--fs-base);
+    font-weight: var(--fw-bold);
+    text-align: center;
+    transition: border-color var(--dur-fast) var(--ease-standard),
+                background-color var(--dur-fast) var(--ease-standard);
+}
+
+.horizontal-item:hover {
+    border-color: var(--primary-border);
+    background: var(--bg-elevated);
+}
+
+.vault-combined-total {
+    text-align: center;
+    font-size: var(--fs-base);
+    border-right: 1px solid var(--border);
+    padding-right: var(--space-md);
+    white-space: nowrap;
+}
+[dir="rtl"] .vault-combined-total {
+    border-right: none;
+    border-left: 1px solid var(--border);
+    padding-right: 0;
+    padding-left: var(--space-md);
+}
+
+.vault-combined-total strong {
+    font-variant-numeric: tabular-nums;
+    font-size: var(--fs-lg);
+    color: var(--primary);
+}
+
+
+/* =====================================================================
+   18. تب‌های ارز — Currency Tabs
+   ===================================================================== */
+.currency-tabs-row {
+    display: flex;
+    gap: var(--space-xs);
+    margin-bottom: var(--space-md);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: var(--space-sm);
+    overflow-x: auto;
+    flex-wrap: wrap;
+}
+
+.tab-currency-btn {
+    padding: 9px 22px;
+    background-color: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    font-weight: var(--fw-bold);
+    font-size: var(--fs-sm);
+    transition: background-color var(--dur-fast) var(--ease-standard),
+                color var(--dur-fast) var(--ease-standard),
+                border-color var(--dur-fast) var(--ease-standard),
+                box-shadow var(--dur-fast) var(--ease-standard);
+}
+
+.tab-currency-btn:hover {
+    border-color: var(--primary-border);
+    color: var(--text-main);
+}
+
+.tab-currency-btn.active {
+    background-color: var(--primary);
+    color: var(--text-on-accent);
+    border-color: var(--primary);
+    box-shadow: var(--shadow-sm);
+}
+
+
+/* =====================================================================
+   19. باکس‌های خلاصه — Summary Boxes (آمار متفرقه/عواید)
+   ===================================================================== */
+.summary-box {
+    background: var(--bg-element);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px var(--space-md);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-medium);
+    color: var(--text-muted);
+    text-align: center;
+    line-height: 1.8;
+    transition: border-color var(--dur-fast) var(--ease-standard);
+}
+
+.summary-box strong {
+    font-size: var(--fs-lg);
+    font-variant-numeric: tabular-nums;
+}
+
+
+/* =====================================================================
+   20. ماتریس موازنه صفر — Grand Zero Matrix (عنصر امضادار طراحی)
+   =====================================================================
+   این کارت تنها مفهوم واقعاً منحصربه‌فرد این برنامه است: تطابق لحظه‌ای
+   بین موجودی فیزیکی خزانه و کل بدهی/طلب سیستم — دقیقاً همان معادله‌ای
+   که هر صراف در پایان روز با آن سر و کار دارد. به همین دلیل سرمایه
+   طراحی این پروژه (بافت ظریف خطوط دفترداری، تایپوگرافی عددی متمایز)
+   عمداً روی همین یک کارت متمرکز شده، نه پخش‌شده در کل صفحه.
+   ===================================================================== */
+.matrix-container {
+    background-color: var(--bg-sidebar);
+    background-image:
+        repeating-linear-gradient(
+            0deg,
+            transparent,
+            transparent 27px,
+            var(--border-faint) 27px,
+            var(--border-faint) 28px
+        );
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-xl);
+    padding: var(--space-xl) var(--space-lg);
+    margin-top: var(--space-lg);
+    box-shadow: var(--shadow-md);
+    position: relative;
+    overflow: hidden;
+    transition: background-color var(--dur-base) var(--ease-standard),
+                border-color var(--dur-base) var(--ease-standard),
+                box-shadow var(--dur-base) var(--ease-standard);
+}
+
+.matrix-container::before {
+    /* نوار عمودی برند سمت راست — نشانگر «این کارت محور سیستم است» */
+    content: '';
+    position: absolute;
+    top: 0; right: 0; bottom: 0;
+    width: 4px;
+    background: var(--primary);
+    opacity: 0.5;
+}
+
+.matrix-green {
+    background-color: var(--matrix-green-bg) !important;
+    border-color: var(--success) !important;
+}
+.matrix-green::before { background: var(--success); opacity: 0.9; }
+
+.matrix-red {
+    background-color: var(--matrix-red-bg) !important;
+    border-color: var(--danger) !important;
+}
+.matrix-red::before { background: var(--danger); opacity: 0.9; }
+
+.matrix-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-md);
+    position: relative;
+}
+
+.matrix-content h3 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    margin-bottom: 4px;
+    flex-wrap: wrap;
+}
+
+/* جلوگیری از شکستن عبارت انگلیسی داخل پرانتز در وسط کلمه روی صفحات
+   باریک (مثلاً «(Grand Zero» در یک خط و «Matrix)» در خط بعد) — فقط
+   کنترل خط‌شکنی است، هیچ تغییری در متن یا محل عبارت ایجاد نمی‌کند. */
+.nowrap-en {
+    white-space: nowrap;
+}
+
+.matrix-content p {
+    font-size: var(--fs-xs);
+}
+
+.matrix-value {
+    font-size: var(--fs-3xl);
+    font-weight: var(--fw-black);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+    transition: color var(--dur-base) var(--ease-standard);
+    /* [برطرف شد] بدون این خط، در صفحه‌ای با dir="rtl"، عدد منفی مثل
+       "-500" با علامت منفی در سمت راست رندر می‌شد (طبق الگوریتم Bidi
+       یونیکد) نه سمت چپ که برای اعداد لاتین صحیح و مورد انتظار است. */
+    direction: ltr;
+}
+
+
+/* =====================================================================
+   21. بنر وضعیت حساب مشتری (Ledger Status Banner)
+   =====================================================================
+   این بلوک به‌صورت پویا توسط app.js (تابع openCustomerLedger) ساخته و
+   با id="ledgerStatusBanner" به ابتدای تب دفتر مشتری prepend می‌شود.
+   استایل پایه آن inline (style.cssText) در جاوااسکریپت تعریف شده و
+   تغییر داده نشد؛ این بلوک فقط ظاهر محتوای داخلی آن (ارقام ارزی) را
+   هماهنگ با باقی سیستم ارتقا می‌دهد.
+   ===================================================================== */
+#ledgerStatusBanner {
+    box-shadow: var(--shadow-xs);
+    border: 1px solid var(--border);
+}
+
+
+/* =====================================================================
+   22. مودال‌ها — Modals
+   ===================================================================== */
+.modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(6, 9, 16, 0.72);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: var(--z-overlay);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    animation: modalOverlayIn var(--dur-base) var(--ease-out);
+}
+
+@keyframes modalOverlayIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+.modal-overlay.active {
+    display: flex;
+}
+
+.modal-box {
+    width: 480px;
+    max-width: calc(100vw - 40px);
+    margin: 0;
+    background-color: var(--bg-sidebar);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-lg);
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: modalBoxIn var(--dur-base) var(--ease-out);
+}
+
+@keyframes modalBoxIn {
+    from { opacity: 0; transform: translateY(10px) scale(0.98); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+
+/* =====================================================================
+   23. پنل مدیریت مخفی — Hidden Admin Panel (CTRL+SHIFT+H)
+   ===================================================================== */
+#modalHiddenAdmin {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(6, 9, 16, 0.85);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: var(--z-admin);
+    backdrop-filter: blur(7px);
+    -webkit-backdrop-filter: blur(7px);
+}
+#modalHiddenAdmin.active {
+    display: flex;
+}
+.hidden-panel-box {
+    background: var(--bg-sidebar);
+    border: 1px solid var(--primary);
+    border-radius: var(--radius-xl);
+    padding: var(--space-xl);
+    width: 460px;
+    max-width: calc(100vw - 40px);
+    box-shadow: var(--shadow-lg), 0 0 0 1px var(--primary-soft);
+    animation: modalBoxIn var(--dur-base) var(--ease-out);
+}
+.hidden-panel-box h3 {
+    color: var(--primary);
+    margin-bottom: var(--space-lg);
+    font-size: var(--fs-xl);
+    text-align: center;
+}
+
+
+/* =====================================================================
+   24. تثبیت‌های چیدمان موجود (Layout Fixes) — حفظ‌شده از نسخه قبلی
+   =====================================================================
+   این بلوک‌ها رفتار واقعی چیدمان را کنترل می‌کنند (نه فقط ظاهر) و باید
+   دقیقاً با همان سلکتورها باقی بمانند تا خروجی پویای app.js (مثل
+   #ledgerStatusBanner که در زمان اجرا ساخته می‌شود) درست نمایش داده
+   شود. فقط مقادیر رنگ/فاصله به توکن‌های جدید تبدیل شده‌اند.
+   ===================================================================== */
+
+/* Fix #1: جدول بیلانس داشبورد — بدون شکست خط، تراز کامل ستون‌ها */
+#dashMainBalanceTableBody tr td,
+#dashMainBalanceTableBody tr th {
+    white-space: nowrap;
+}
+#tabDashboard .table-responsive table th,
+#tabDashboard .table-responsive table td {
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+/* Fix #2: تراز وسط‌چین موجودی خزانه */
+#rowVaultDisplayLinear .horizontal-item {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Fix #3: بنر وضعیت حساب مشتری — وسط‌چین کامل تمام عناصر و گرفتن کل عرض */
+#ledgerStatusBanner > div:first-child {
+    text-align: center !important;
+}
+#ledgerStatusBanner > div:last-child {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    width: 100% !important;
+    gap: 10px !important;
+}
+#ledgerStatusBanner > div:last-child > div {
+    flex: 1 1 0% !important; /* این خط باعث می‌شود ارزها عرض را مساوی بین خودشان تقسیم کنند */
+    min-width: 90px !important; /* در موبایل خیلی فشرده نشوند */
+    text-align: center !important;
+    width: auto !important;
+}
+
+/* Fix #4: جدول «حسابات مشتریان» — ستون عملیات یک‌ردیفه، ارتفاع ردیف
+   کمتر، و عرض ستون‌ها با table-layout: fixed کاملاً از پیش تعیین‌شده
+   می‌شود تا Header و Body همیشه دقیقاً هم‌عرض باشند و هیچ فضای خالی در
+   انتهای Header (بعد از ستون «عملیات») باقی نماند. */
+#customersMainTable {
+    table-layout: fixed;
+}
+/* هر ردیف مشتری دقیقاً یک خط باشد — هیچ سلولی (کد، نوعیت، وضعیت،
+   عملیات و ...) هرگز به خط دوم نشکند. کد مشتری مثل "C-1001" با فاصله‌
+   شکنِ پیش‌فرض مرورگر بعد از خط‌تیره ممکن بود به دو خط تقسیم شود؛ این
+   قانون آن را برای تمام سلول‌های جدول قطعی می‌کند. */
+#customersMainTable th,
+#customersMainTable td {
+    white-space: nowrap;
+}
+#customersMainTable th:nth-child(1),
+#customersMainTable td:nth-child(1) { width: 8%; }
+#customersMainTable th:nth-child(2),
+#customersMainTable td:nth-child(2) { width: 20%; }
+#customersMainTable th:nth-child(3),
+#customersMainTable td:nth-child(3) { width: 9%; }
+#customersMainTable th:nth-child(4),
+#customersMainTable td:nth-child(4) { width: 12%; }
+#customersMainTable th:nth-child(5),
+#customersMainTable td:nth-child(5) { width: 17%; }
+#customersMainTable th:nth-child(6),
+#customersMainTable td:nth-child(6) { width: 8%; }
+#customersMainTable th:nth-child(7),
+#customersMainTable td:nth-child(7) { width: 26%; }
+
+/* متن ستون‌های نام/تماس/آدرس در صورت طولانی بودن، به‌جای برهم‌زدن چیدمان
+   ثابت جدول یا شکستن به خط دوم، با «...» بریده می‌شود (چیدمان جدول
+   همیشه ثابت و هر ردیف همیشه تک‌خط می‌ماند) */
+#customersMainTable td:nth-child(2),
+#customersMainTable td:nth-child(4),
+#customersMainTable td:nth-child(5) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ارتفاع ردیف کمتر و فشرده‌تر، مخصوص همین جدول (سایر جداول دست‌نخورده) */
+#customerDatabaseTableBody td {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    vertical-align: middle;
+}
+
+/* Fix #5/#8: خزانه فیزیکی — همان چیدمان ردیفی نرخ اسعار */
+#tabVault .form-panel {
+    background-color: var(--bg-sidebar);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    padding: var(--space-lg);
+}
+#vaultInputsContainer {
+    display: block;
+}
+#btnSaveVault {
+    margin-top: var(--space-md);
+    border-radius: var(--radius-md);
+    font-size: var(--fs-base);
+    padding: 14px 22px;
+}
+
+
+/* =====================================================================
+   25. اسکرول‌بار سفارشی (سازگار با Webkit/Firefox، اختیاری)
+   ===================================================================== */
+.sidebar-menu,
+.content-body,
+.table-responsive,
+.modal-box {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+.sidebar-menu::-webkit-scrollbar,
+.content-body::-webkit-scrollbar,
+.table-responsive::-webkit-scrollbar,
+.modal-box::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+}
+.sidebar-menu::-webkit-scrollbar-track,
+.content-body::-webkit-scrollbar-track,
+.table-responsive::-webkit-scrollbar-track,
+.modal-box::-webkit-scrollbar-track {
+    background: transparent;
+}
+.sidebar-menu::-webkit-scrollbar-thumb,
+.content-body::-webkit-scrollbar-thumb,
+.table-responsive::-webkit-scrollbar-thumb,
+.modal-box::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+    border-radius: var(--radius-pill);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+}
+.sidebar-menu::-webkit-scrollbar-thumb:hover,
+.content-body::-webkit-scrollbar-thumb:hover,
+.table-responsive::-webkit-scrollbar-thumb:hover,
+.modal-box::-webkit-scrollbar-thumb:hover {
+    background-color: var(--primary);
+}
+
+
+/* =====================================================================
+   26. چاپ — Print
+   =====================================================================
+   توجه: گزارش‌های PDF (صورت‌حساب، فیش مینی‌پرینتر) خروجی مستقل با
+   <style> داخلی خودشان در window جدید تولید می‌شوند (در app.js) و به
+   این فایل وابسته نیستند. این بخش فقط چاپ مستقیم خودِ پنجره اصلی
+   برنامه (در صورت استفاده از Ctrl+P روی صفحه اصلی) را پوشش می‌دهد.
+   ===================================================================== */
+@media print {
+    @page { margin: 0 !important; }
+    body  { margin: 0 !important; }
+}
+
+
+/* =====================================================================
+   27. واکنش‌گرا — Responsive
+   ===================================================================== */
+@media (max-width: 900px) {
+    .sidebar {
+        width: var(--sidebar-width-collapsed);
+    }
+
+    .sidebar-menu li {
+        padding: 11px var(--space-sm);
+        font-size: var(--fs-xs);
+        gap: 7px;
+    }
+
+    header {
+        padding: var(--space-sm) var(--space-md);
+    }
+
+    header h2 {
+        font-size: var(--fs-xl);
+    }
+
+    .header-meta {
+        font-size: var(--fs-sm);
+        gap: var(--space-sm);
+    }
+
+    #lblGlobalLiveTime {
+        font-size: var(--fs-sm);
+    }
+
+    .content-body {
+        padding: var(--space-md);
+    }
+
+    .grid-two-columns {
+        grid-template-columns: 1fr;
+        gap: var(--space-sm);
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+}
+
+/* ---------- موبایل (≤ 600px) ---------- */
+@media (max-width: 600px) {
+    body {
+        flex-direction: column;
+        height: auto;
+        overflow: auto;
+    }
+
+    .sidebar {
+        width: 100%;
+        border-left: none;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar-menu {
+        display: flex;
+        flex-wrap: wrap;
+        flex-direction: row;
+        padding: var(--space-sm);
+        gap: 6px;
+    }
+
+    .sidebar-menu li {
+        border-radius: var(--radius-sm);
+        padding: var(--space-xs) var(--space-sm);
+        font-size: var(--fs-2xs);
+    }
+
+    .sidebar-menu li::before {
+        display: none;
+    }
+
+    .sidebar-menu li.active,
+    .sidebar-menu li:hover {
+        border-bottom: 2px solid var(--primary);
+    }
+
+    .main-wrapper {
+        height: auto;
+        overflow: visible;
+    }
+
+    .content-body {
+        padding: var(--space-sm);
+        overflow-y: visible;
+    }
+
+    .table-responsive {
+        max-height: none;
+    }
+
+    .vault-linear-widget {
+        align-items: center;
+    }
+
+    .vault-combined-total {
+        border-top: 2px solid var(--border);
+        padding-top: var(--space-sm);
+        width: 100%;
+        text-align: center;
+    }
+
+    .section-header-row {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .matrix-content {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .matrix-value {
+        font-size: var(--fs-xl);
+    }
+
+    .modal-box {
+        width: calc(100vw - 30px);
+        padding: var(--space-md);
+    }
+
+    .rates-ribbon-widget {
+        font-size: var(--fs-xs);
+        gap: var(--space-sm);
+    }
+
+    .btn {
+        padding: 10px var(--space-sm);
+        font-size: var(--fs-xs);
+    }
+}
+
+
+/* =====================================================================
+   28. دسترس‌پذیری — Focus States & Reduced Motion
+   =====================================================================
+   حالت فوکوس کیبورد قابل‌مشاهده روی تمام عناصر تعاملی (الزام استاندارد
+   نرم‌افزار مالی سازمانی) و احترام به ترجیح کاربر برای کاهش حرکت.
+   ===================================================================== */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+li[data-tab]:focus-visible,
+.tab-currency-btn:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+}
+
+li[data-tab] {
+    /* این سلکتور اکنون غیرفعال است چون <li> در index.html فعلی
+       tabindex ندارد و به‌طور پیش‌فرض با Tab فوکوس نمی‌گیرد. در صورتی
+       که در توسعه آینده tabindex="0" و یک رویداد keydown (Enter/Space)
+       برای فعال‌سازی تب با کیبورد به app.js اضافه شود، این استایل
+       بدون نیاز به تغییر دیگری آماده استفاده خواهد بود. */
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+    }
+}

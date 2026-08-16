@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="سیستم مدیریت مالی صرافی — بیلانس مشتریان، خزانه، نرخ اسعار و گزارش‌گیری">
+    <meta name="theme-color" content="#0a0e17">
+    <meta name="color-scheme" content="dark light">
+    <!--
+        Content-Security-Policy (سخت‌گیری امنیتی Electron):
+        - script-src 'self'      → فقط اسکریپت‌های محلی برنامه (js/app.js) مجازند
+        - style-src  'self' 'unsafe-inline' → به‌دلیل استفاده‌ی گسترده از
+          style="" درون‌خطی در همین ساختار HTML موجود (بدون بازطراحی UI)
+        - img-src    'self' data: → پشتیبانی از لوگوی آپلودی کاربر (Base64/FileReader)
+        - font-src   'self' data: → فونت محلی Vazirmatn (fonts/) و فونت
+          embed‌شده در پنجره‌های چاپ
+        - connect-src 'self'     → بدون هیچ فراخوانی شبکه‌ای (آفلاین کامل)
+        - object-src 'none', base-uri 'self' → کاهش سطح حمله
+    -->
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';">
+    <title>سیستم مالی صرافی</title>
+
+    <!--
+        ===================================================================
+        فونت Vazirmatn — نسخه محلی/آفلاین
+        ===================================================================
+        فونت اکنون کاملاً محلی است (fonts/Vazirmatn[wght].woff2) و از
+        طریق @font-face در css/style.css (بخش 01) بارگذاری می‌شود.
+        هیچ لینک CDN یا اتصال اینترنتی برای نمایش صحیح فونت لازم نیست —
+        این صفحه پس از نصب روی ویندوز (Electron) به‌صورت کاملاً آفلاین
+        کار می‌کند.
+        ===================================================================
+    -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <!-- ===== صفحه قفل ورود به برنامه ===== -->
+    <div id="appLockScreen" style="display:none; position:fixed; inset:0; z-index:999999; background:var(--bg-main, #0f172a); align-items:center; justify-content:center; flex-direction:column;">
+        <div style="background:var(--bg-element, #1e293b); padding:35px 40px; border-radius:12px; width:340px; max-width:90vw; text-align:center; box-shadow:0 10px 40px rgba(0,0,0,0.4);">
+            <div style="font-size:38px; margin-bottom:10px;">🔒</div>
+            <h3 style="margin-bottom:20px;">ورود به سیستم مالی صرافی</h3>
+            <input type="password" id="appLockPasswordInput" placeholder="رمز عبور را وارد کنید" style="width:100%; text-align:center; margin-bottom:12px; padding:10px; border-radius:6px; border:1px solid var(--primary);" autocomplete="current-password">
+            <p id="appLockError" style="display:none; color:var(--danger); font-size:13px; margin-bottom:12px;">رمز عبور نادرست است.</p>
+            <button class="btn btn-primary" id="btnAppLockSubmit" style="width:100%;">ورود</button>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <div class="sidebar-brand">
+            <img id="sidebarLogoRender" src="" alt="لوگو" style="display:none;">
+            <h3 id="sidebarCompanyNameRender">شرکت صرافی و خدمات پولی</h3>
+        </div>
+        <ul class="sidebar-menu" id="sidebarMenu">
+            <li id="mDash" class="active" data-tab="tabDashboard" data-i18n-title="menu_dashboard">📊 <span data-i18n="menu_dashboard">بیلانس عمومی</span></li>
+
+            <li id="mCust" data-tab="tabCustomers" data-i18n-title="menu_customers">👥 <span data-i18n="menu_customers">حسابات مشتریان</span></li>
+            <li id="mTemp" data-tab="tabTemporary" data-i18n-title="menu_temp">⏳ <span data-i18n="menu_temp">بیلانس متفرقه</span></li>
+            <li id="mProf" data-tab="tabProfits" data-i18n-title="menu_profits">📈 <span data-i18n="menu_profits">عواید و مصارف</span></li>
+            <li id="mVault" data-tab="tabVault" data-i18n-title="menu_vault">🏦 <span data-i18n="menu_vault">خزانه (گاوصندوق)</span></li>
+            <li id="mRates" data-tab="tabRates" data-i18n-title="menu_rates">💱 <span data-i18n="menu_rates">تنظیم نرخ اسعار روز</span></li>
+            <li id="mFxReport" data-tab="tabFxReport" data-i18n-title="menu_fx_report">💹 <span data-i18n="menu_fx_report">گزارش خرید و فروش ارزها</span></li>
+            <li id="mSett" data-tab="tabSettings" data-i18n-title="menu_settings">⚙️ <span data-i18n="menu_settings">تنظیمات عمومی</span></li>
+        </ul>
+        <div class="sidebar-footer">
+            <button class="btn btn-danger" id="btnExit" style="width:100%;" data-i18n="btn_exit">💾 خروج و ذخیره اطلاعات</button>
+        </div>
+    </div>
+
+    <div class="main-wrapper">
+        <header>
+            <h2 id="lblCurrentPageTitle" data-i18n="menu_dashboard">بیلانس عمومی</h2>
+            <div class="header-meta">
+                <span id="lblHeaderCompanyName">شرکت صرافی</span>
+                <span id="lblGlobalDayName">---</span>
+                <strong id="lblJalaliHeader">---</strong>
+                <strong id="lblGlobalLiveTime" style="color:var(--success);">---</strong>
+            </div>
+        </header>
+
+        <div class="content-body">
+
+            <!-- ===== تب داشبورد ===== -->
+            <div id="tabDashboard" class="tab-pane active">
+                <div class="grid-two-columns">
+                    <div class="card card-primary">
+                        <h4 data-i18n="card_total_customers">مشتریان فعال</h4>
+                        <div class="value" id="lblTotalCust">0</div>
+                    </div>
+                    <div class="card card-warning">
+                        <h4 data-i18n="card_total_tx">اسناد و تراکنش‌ها</h4>
+                        <div class="value" id="lblTotalTx">0</div>
+                    </div>
+                </div>
+
+                <div class="section-block">
+                    <div class="section-header-row">
+                        <h3 data-i18n="table_title_balance">📊 جدول وضعیت حسابات مشتریان</h3>
+                        <button class="btn btn-warning" id="btnExportBalancePDF">🖨️ خروجی PDF بیلانس عمومی</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table-compact-bold">
+                            <thead>
+                                <tr>
+                                    <th style="text-align:center;">کد مشتری</th>
+                                    <th style="text-align:center;">نام مشتری</th>
+                                    <th style="text-align:center;">نوعیت</th>
+                                    <th style="text-align:center;">دالر</th>
+                                    <th style="text-align:center;">افغانی</th>
+                                    <th style="text-align:center;">درهم</th>
+                                    <th style="text-align:center;">کلدار</th>
+                                    <th style="text-align:center;">تومان</th>
+                                    <th style="text-align:center;">ارزش معادل(دالر)</th>
+                                    <th style="text-align:center;">وضعیت تراز</th>
+                                    <th style="text-align:center;">عملیات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dashMainBalanceTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="grid-two-columns">
+                    <div class="card card-financial-summary" id="cardNetProfit">
+                        <h4 data-i18n="menu_profits">عواید و مصارف</h4>
+                        <div class="value" id="lblSummaryNetProfit">0 USD</div>
+                    </div>
+                    <div class="card card-financial-summary" id="cardMiscBalance">
+                        <h4 data-i18n="menu_temp">بیلانس متفرقه</h4>
+                        <div class="value" id="lblSummaryNetTemporary">0 USD</div>
+                    </div>
+                </div>
+
+                <div class="rates-ribbon-widget" id="dashboardRatesDisplay"></div>
+
+                <div class="vault-linear-widget">
+                    <h5>📦 خزانه:</h5>
+                    <div class="vault-container-items" id="rowVaultDisplayLinear"></div>
+                    <div class="vault-combined-total">
+                        <span>معادل کل دارایی خزانه: </span>
+                        <strong id="lblTotalVaultUsdCombined">0 USD</strong>
+                    </div>
+                </div>
+
+                <div class="matrix-container" id="matrixCardContainer">
+                    <div class="matrix-content">
+                        <div>
+                            <h3>⚖️ ماتریس موازنه صفر <span class="nowrap-en">(Grand Zero Matrix)</span></h3>
+                            <p>تفاوت بین موجودی فیزیکی خزانه و حساب کل سیستم.</p>
+                        </div>
+                        <div class="matrix-value" id="lblGlobalZeroBalance">0 USD</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== تب مشتریان ===== -->
+            <div id="tabCustomers" class="tab-pane">
+                <div class="section-block">
+                    <input type="text" id="searchCustomer" class="search-input-lux" placeholder="🔍 جستجو بر اساس کد، نام، فامیلی و شماره تماس...">
+                    <div class="section-header-row" style="margin-top:15px;">
+                        <h3 data-i18n="menu_customers">حسابات مشتریان</h3>
+                        <button class="btn btn-success" id="btnOpenCreateCustomer">➕ افتتاح حساب جدید</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table id="customersMainTable">
+                            <thead>
+                                <tr>
+                                    <th style="text-align:center;">کد سیستم</th>
+                                    <th style="text-align:center;">نام و نام خانوادگی</th>
+                                    <th style="text-align:center;">نوعیت</th>
+                                    <th style="text-align:center;">شماره تماس</th>
+                                    <th style="text-align:center;">آدرس</th>
+                                    <th style="text-align:center;">وضعیت</th>
+                                    <th style="text-align:center;">عملیات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="customerDatabaseTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== تب دفتر مشتری ===== -->
+            <div id="tabSingleCustomerAccount" class="tab-pane">
+                <div class="section-block">
+                    <input type="text" id="searchCustomerTx" class="search-input-lux" placeholder="🔍 جستجو در شرح، تاریخ، سریال، شماره سند، نمبر حواله و مبالغ...">
+                    <div class="section-header-row" style="margin-top:15px;">
+                        <h3 id="singleAccountTitle">📑 صورت حساب</h3>
+                        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                            <button class="btn btn-warning" id="btnExportLedgerPDF">🖨️ خروجی PDF</button>
+                            <button class="btn btn-success" id="btnShareWhatsApp" style="background-color:#25D366; color:white; border:none;">📲 اعلان وضعیت (واتساپ)</button>
+                            <button class="btn btn-primary" id="btnBackToCustomers">🔙 بازگشت</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="currency-tabs-row" id="currencyTabsRow">
+                    <button class="tab-currency-btn active" id="btnTabCurUSD" data-cur="USD">USD</button>
+                    <button class="tab-currency-btn" id="btnTabCurAFN" data-cur="AFN">AFN</button>
+                    <button class="tab-currency-btn" id="btnTabCurAED" data-cur="AED">AED</button>
+                    <button class="tab-currency-btn" id="btnTabCurPKR" data-cur="PKR">PKR</button>
+                    <button class="tab-currency-btn" id="btnTabCurIRT" data-cur="IRT">IRT</button>
+                </div>
+
+                <div class="form-panel">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>نوعیت معامله:</label>
+                            <select id="ftxType"><option value="رسید">رسید (آمد)</option><option value="برد">برد (رفت)</option></select>
+                        </div>
+                        <div class="form-group">
+                            <label>نوع ارز:</label>
+                            <select id="ftxCurrency">
+                                <option value="USD">USD</option>
+                                <option value="AFN">AFN</option>
+                                <option value="AED">AED</option>
+                                <option value="PKR">PKR</option>
+                                <option value="IRT">IRT</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>مبلغ پول:</label>
+                            <input type="text" inputmode="decimal" id="ftxAmount" required dir="ltr" style="text-align:right;">
+                        </div>
+                        <div class="form-group">
+                            <label>شرح معامله:</label>
+                            <input type="text" id="ftxDesc" required>
+                        </div>
+                    </div>
+                    <div class="form-grid" id="exchangeFieldsRow" style="display:none; background:rgba(59,130,246,0.05); padding:12px; border-radius:6px; margin-top:10px; border:1px dashed var(--primary);">
+                        <div class="form-group">
+                            <label style="color:var(--warning);">شماره سند (سیستم):</label>
+                            <input type="text" id="ftxVoucherNum" readonly style="background:var(--bg-main); color:var(--warning); font-weight:bold; text-align:center;">
+                        </div>
+                        <div class="form-group">
+                            <label>نمبر حواله (اختیاری):</label>
+                            <input type="text" id="ftxRemittanceNum" placeholder="نمبر حواله صرافی...">
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:12px; margin-top:15px;">
+                        <button type="button" class="btn btn-success" id="btnFastTxSave" style="flex:1;">💾 ثبت عادی معامله</button>
+                        <button type="button" class="btn btn-primary" id="btnFastTxSavePrint" style="flex:1;">🖨️ ثبت و چاپ سند (مینی پرینتر)</button>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="text-align:center;">تاریخ و ساعت</th>
+                                <th style="text-align:center;">نوعیت</th>
+                                <th style="text-align:center;">مبلغ</th>
+                                <th style="text-align:center;">اسعار</th>
+                                <th style="width:90px; text-align:center;">شماره سند</th>
+                                <th style="text-align:center;">نمبر حواله و شرح</th>
+                                <th style="width:140px; text-align:center;">عملیات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="singleCustomerTransactionsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ===== تب بیلانس متفرقه ===== -->
+            <div id="tabTemporary" class="tab-pane">
+                <div class="section-block">
+                    <div class="section-header-row">
+                        <h3>بیلانس متفرقه</h3>
+                        <button class="btn btn-warning" id="btnExportTempPDF">🖨️ خروجی PDF</button>
+                    </div>
+                    <div id="tempStatsContainer" style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:15px;"></div>
+                    <input type="text" id="tempSearchInput" class="search-input-lux" placeholder="🔍 جستجو...">
+                </div>
+
+                <div class="form-panel">
+                    <h3 style="margin-bottom:15px;">⏳ ثبت معامله متفرقه بازار</h3>
+                    <div class="form-grid">
+                        <div class="form-group"><label>طرف حساب:</label><input type="text" id="tmpName" required></div>
+                        <div class="form-group"><label>نوعیت:</label><select id="tmpType"><option value="رسید">رسید</option><option value="برد">برد</option></select></div>
+                        <div class="form-group"><label>اسعار:</label><select id="tmpCurrency"><option value="USD">USD</option><option value="AFN">AFN</option><option value="AED">AED</option><option value="PKR">PKR</option><option value="IRT">IRT</option></select></div>
+                        <div class="form-group"><label>مبلغ:</label><input type="text" inputmode="decimal" id="tmpAmount" required dir="ltr" style="text-align:right;"></div>
+                    </div>
+                    <div class="form-group"><label>تفصیلات:</label><input type="text" id="tmpDesc" required></div>
+                    <button type="button" class="btn btn-success" id="btnTempSubmit" style="width:100%;">ثبت تراکنش</button>
+                </div>
+
+                <!--
+                    [بازطراحی شد] طبق درخواست کاربر، نمایش قبلی (لیست خام
+                    تراکنش‌ها) کاملاً حذف و با این جدول خلاصه‌ی گروه‌بندی‌شده
+                    بر اساس هر «طرف حساب» جایگزین شد — دقیقاً مثل جدول
+                    بیلانس عمومی مشتریان (همان الگوی وسط‌چین بودن تمام
+                    عنوان‌های ستون، مطابق جدول بیلانس عمومی)، اما بدون
+                    ستون‌های «ارزش معادل دالر» و «وضعیت» که اینجا لازم
+                    نبودند. چون هر ردیف می‌تواند مجموع چند تراکنش خام برای
+                    یک طرف حساب باشد، اصلاح/حذف واقعی روی تک‌تک آن
+                    تراکنش‌های خام در یک مودال جزئیات انجام می‌شود؛ اما
+                    دکمه‌های ✏️/❌ مستقیماً در همان ستون عملیات جدول اصلی
+                    قرار دارند (بدون یک دکمه‌ی واسط «مدیریت»).
+                -->
+                <div class="section-block">
+                    <h3 style="margin-bottom:10px;">📊 جدول خلاصه بیلانس متفرقه (به تفکیک طرف حساب)</h3>
+                    <div class="table-responsive">
+                        <table class="table-compact-bold">
+                            <thead>
+                                <tr>
+                                    <th style="text-align:center;">نام طرف حساب</th>
+                                    <th style="text-align:center;">دالر</th>
+                                    <th style="text-align:center;">افغانی</th>
+                                    <th style="text-align:center;">درهم</th>
+                                    <th style="text-align:center;">کلدار</th>
+                                    <th style="text-align:center;">تومان</th>
+                                    <th style="text-align:center;">عملیات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tempGroupedTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== تب عواید و مصارف ===== -->
+            <div id="tabProfits" class="tab-pane">
+                <div class="section-block">
+                    <div class="section-header-row">
+                        <h3>📑 لیست عواید و مصارف</h3>
+                        <button class="btn btn-warning" id="btnExportProfitsPDF">🖨️ خروجی PDF</button>
+                    </div>
+                    <div id="profitStatsContainer" style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:15px;"></div>
+                    <input type="text" id="profitSearch" class="search-input-lux" placeholder="🔍 جستجو بر اساس تاریخ، نوع، مبلغ، اسعار و شرح...">
+                </div>
+
+                <div class="form-panel">
+                    <h3 style="margin-bottom:15px;">📈 ثبت درآمد یا مصرف دکان</h3>
+                    <div class="form-grid">
+                        <div class="form-group"><label>نوعیت:</label><select id="peType"><option value="رسید">عاید دکان</option><option value="برد">مصرف دکان</option></select></div>
+                        <div class="form-group"><label>اسعار:</label><select id="peCurrency"><option value="USD">USD</option><option value="AFN">AFN</option><option value="AED">AED</option><option value="PKR">PKR</option><option value="IRT">IRT</option></select></div>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group"><label>مبلغ:</label><input type="text" inputmode="decimal" id="peAmount" required dir="ltr" style="text-align:right;"></div>
+                        <div class="form-group"><label>شرح کامل:</label><input type="text" id="peDesc" required></div>
+                    </div>
+                    <button type="button" class="btn btn-success" id="btnProfitSubmit" style="width:100%;">ثبت در دفتر کل</button>
+                </div>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="text-align:center;">تاریخ</th>
+                                <th style="text-align:center;">نوع</th>
+                                <th style="text-align:center;">مبلغ</th>
+                                <th style="text-align:center;">اسعار</th>
+                                <th style="text-align:center;">معادل USD</th>
+                                <th style="text-align:center;">شرح</th>
+                                <th style="text-align:center;">مانده USD</th>
+                                <th style="text-align:center;">عملیات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="profitsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ===== تب خزانه ===== -->
+            <div id="tabVault" class="tab-pane">
+                <div class="form-panel">
+                    <h3 style="margin-bottom:15px;">🏦 موجودی فیزیکی خزانه</h3>
+                    <div id="vaultInputsContainer"></div>
+                    <button class="btn btn-success" id="btnSaveVault" style="width:100%; margin-top:15px;">💾 بروزرسانی گاوصندوق</button>
+                </div>
+            </div>
+
+            <!-- ===== تب نرخ ارز ===== -->
+            <div id="tabRates" class="tab-pane">
+                <div class="form-panel">
+                    <h3 style="margin-bottom:15px;">💱 تنظیم نرخ اسعار روز</h3>
+                    <div id="ratesInputsContainer"></div>
+                    <button class="btn btn-success" id="btnSaveRates" style="width:100%; margin-top:15px;">💾 ثبت تغییرات نرخ اسعار</button>
+                </div>
+            </div>
+
+            <!-- ===== تب گزارش خرید و فروش ارزها ===== -->
+            <div id="tabFxReport" class="tab-pane">
+                <div class="form-panel">
+                    <h3 style="margin-bottom:15px;">💹 گزارش خرید و فروش ارزها</h3>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="text-align:center;">ارز</th>
+                                    <th style="text-align:center;">وضعیت خرید/فروش</th>
+                                </tr>
+                            </thead>
+                            <tbody id="fxBuySellTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== تب تنظیمات ===== -->
+            <div id="tabSettings" class="tab-pane">
+                <div class="form-panel">
+                    <h3 style="margin-bottom:15px;" data-i18n="menu_settings">تنظیمات عمومی</h3>
+
+                    <div class="settings-subnav" style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
+                        <button type="button" class="settings-subnav-btn active" data-settings-tab="settingsGeneral">🎨 عمومی و ظاهری</button>
+                        <button type="button" class="settings-subnav-btn" data-settings-tab="settingsPassword">🔒 رمز عبور</button>
+                        <button type="button" class="settings-subnav-btn" data-settings-tab="settingsBackups">🗄️ پشتیبان‌گیری</button>
+                    </div>
+
+                    <!-- ===== زیرتب: عمومی و ظاهری ===== -->
+                    <div id="settingsGeneral" class="settings-subtab active">
+                        <div class="grid-two-columns" style="background:var(--bg-element); padding:15px; border-radius:8px; margin-bottom:20px;">
+                            <div class="form-group">
+                                <label>تم و قالب ظاهری:</label>
+                                <select id="setTheme">
+                                    <option value="dark">🌙 تاریک (لوکس)</option>
+                                    <option value="light">☀️ روشن (روزمره)</option>
+                                    <option value="nature">🌿 طبیعت (Nature)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>زبان برنامه (Language):</label>
+                                <select id="setLanguage">
+                                    <option value="fa">دری / فارسی</option>
+                                    <option value="ps">پښتو (Pashto)</option>
+                                    <option value="en">English</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid-two-columns">
+                            <div class="form-group"><label>شماره تماس:</label><input type="text" id="setPhone"></div>
+                            <div class="form-group"><label>آدرس:</label><input type="text" id="setAddress"></div>
+                        </div>
+                        <button class="btn btn-success" id="btnSaveSettings" style="width:100%;">💾 ذخیره تنظیمات ساختاری</button>
+                    </div>
+
+                    <!-- ===== زیرتب: رمز عبور ===== -->
+                    <div id="settingsPassword" class="settings-subtab">
+                        <h4 style="margin-bottom:15px; color:var(--danger);">🔒 رمز عبور ورود به برنامه</h4>
+                        <div style="background:var(--bg-element); padding:15px; border-radius:8px;">
+                            <p id="appPasswordStatusText" style="font-size:13px; margin-bottom:15px; font-weight:600;"></p>
+                            <div class="form-group" id="appPasswordCurrentRow" style="display:none;">
+                                <label>رمز عبور فعلی:</label>
+                                <input type="password" id="appPasswordCurrentInput" autocomplete="new-password">
+                            </div>
+                            <div class="grid-two-columns">
+                                <div class="form-group">
+                                    <label>رمز عبور جدید:</label>
+                                    <input type="password" id="appPasswordNewInput" autocomplete="new-password" placeholder="برای غیرفعال‌سازی، خالی بگذارید">
+                                </div>
+                                <div class="form-group">
+                                    <label>تکرار رمز عبور جدید:</label>
+                                    <input type="password" id="appPasswordNewInput2" autocomplete="new-password">
+                                </div>
+                            </div>
+                            <label style="display:flex; align-items:center; gap:8px; margin:10px 0 15px; cursor:pointer;">
+                                <input type="checkbox" id="chkAppPasswordEnabled" style="width:auto;">
+                                <span>رمز عبور ورود به برنامه فعال باشد</span>
+                            </label>
+                            <button class="btn btn-danger" id="btnSaveAppPassword" style="width:100%;">💾 ذخیره تنظیمات رمز عبور</button>
+                        </div>
+                    </div>
+
+                    <!-- ===== زیرتب: پشتیبان‌گیری ===== -->
+                    <div id="settingsBackups" class="settings-subtab">
+                        <!--
+                            =========================================================
+                            یادداشت آمادگی نسخه دسکتاپ ویندوز (Windows / Electron)
+                            =========================================================
+                            وضعیت فعلی (پس از انتقال کامل به SQLite):
+
+                            1) [برطرف شد] لایه ذخیره‌سازی از localStorage به SQLite
+                               (از طریق better-sqlite3 در فرآیند اصلی Electron —
+                               database.js / schema.sql) منتقل شد، بدون تغییر در
+                               شکل داده مورد استفاده رابط کاربری (store.customers /
+                               store.transactions و ...). سقف حجمی 5-10 مگابایتی
+                               localStorage دیگر محدودیتی برای این برنامه نیست.
+
+                            2) [برطرف شد] عملیات «خروج و ذخیره اطلاعات» (btnExit)
+                               اکنون یک نوشتن تراکنشی (Transaction) در SQLite است.
+                               علاوه بر این، پیش از بسته‌شدن واقعی پنجره (رویداد
+                               beforeunload در Renderer + IPC همزمان db:saveStateSync)
+                               یک‌بار دیگر ذخیره‌سازی به‌صورت اتمیک تضمین می‌شود تا
+                               از دست رفتن آخرین تراکنش هنگام بسته شدن ناگهانی
+                               برنامه جلوگیری شود.
+
+                            3) [برطرف شد] «پشتیبان‌گیری ابری روی Gmail» اکنون از
+                               طریق SMTP واقعی (با Gmail App Password، نه رمز
+                               عبور اصلی حساب) پیاده‌سازی شده است. علاوه بر ارسال
+                               دستی، در صورت فعال بودن گزینه «پشتیبان‌گیری خودکار
+                               هنگام خروج» و برقرار بودن اینترنت، با کلیک روی
+                               دکمه «خروج و ذخیره اطلاعات» نیز به‌صورت خودکار
+                               یک بکاپ به همان جیمیل ارسال می‌شود (بدون این‌که
+                               در صورت شکست، مانع خروج از برنامه شود).
+
+                            4) [برطرف شد] فایل‌های فونت Vazirmatn اکنون به‌صورت
+                               محلی در پوشه fonts/ این پروژه قرار دارند و
+                               برنامه (شامل پنجره‌های چاپ سند و فیش) دیگر به
+                               هیچ CDN یا اتصال اینترنتی وابسته نیست.
+                            =========================================================
+                        -->
+                        <h4 style="margin-bottom:15px; color:var(--primary);">🗄️ پشتیبان‌گیری داخل فایل (ویژه نسخه ویندوز)</h4>
+                        <div class="grid-two-columns" style="margin-bottom:20px;">
+                            <button class="btn btn-primary" id="btnExportDB">📥 پشتیبان‌گیری اطلاعات (دانلود فایل)</button>
+                            <button class="btn btn-warning" id="btnImportDBTrigger">📤 بازیابی اطلاعات از فایل</button>
+                            <input type="file" id="importDbFile" style="display:none;" accept=".json">
+                        </div>
+
+                        <!--
+                            =========================================================
+                            سیستم پشتیبان‌گیری خودکار SQLite (Data/Backups)
+                            =========================================================
+                            این بخش با پشتیبان‌گیری JSON بالا متفاوت است: اینجا خود
+                            فایل دیتابیس SQLite (نه فقط یک بلاب JSON) به‌صورت خودکار
+                            در شروع برنامه، هر ۳۰ دقیقه، و هنگام خروج، در پوشه
+                            Data/Backups/ ذخیره می‌شود (فقط ۱۰۰ نسخه آخر نگه داشته
+                            می‌شود). پیش از هر بازیابی، فایل پشتیبان اعتبارسنجی
+                            می‌شود و از وضعیت فعلی نیز یک نسخه پشتیبان ایمنی گرفته
+                            می‌شود.
+                            =========================================================
+                        -->
+                        <h4 style="margin-bottom:15px; color:var(--primary);">🛡️ پشتیبان‌گیری خودکار پایگاه داده (SQLite)</h4>
+                        <div style="background:var(--bg-element); padding:15px; border-radius:8px; margin-bottom:20px;">
+                            <p id="dbBackupStatusText" style="font-size:13px; color:var(--text-muted); margin-bottom:12px; line-height:1.9;">
+                                در حال بارگذاری وضعیت پشتیبان‌گیری...
+                            </p>
+
+                            <div class="grid-two-columns" style="margin-bottom:15px;">
+                                <button class="btn btn-primary" id="btnManualBackup">📦 پشتیبان‌گیری دستی اکنون</button>
+                                <button class="btn btn-secondary" id="btnValidateDb">🔍 بررسی سلامت پایگاه داده</button>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom:12px;">
+                                <label>آخرین نسخه پشتیبان (برای بازیابی):</label>
+                                <select id="selectBackupList"><option value="">در حال بارگذاری آخرین پشتیبان...</option></select>
+                            </div>
+                            <button class="btn btn-danger" id="btnRestoreBackup" style="width:100%; margin-bottom:15px;">
+                                ♻️ بازیابی پایگاه داده از آخرین پشتیبان
+                            </button>
+
+                            <div class="table-responsive" style="max-height:220px;">
+                                <table>
+                                    <thead>
+                                        <tr><th style="text-align:center;">نوع</th><th style="text-align:center;">فایل</th><th style="text-align:center;">وضعیت</th><th style="text-align:center;">زمان</th></tr>
+                                    </thead>
+                                    <tbody id="backupHistoryTableBody">
+                                        <tr><td colspan="4">در حال بارگذاری...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <h4 style="margin-bottom:15px; color:var(--danger);">📧 پشتیبان‌گیری ابری روی جیمیل (Gmail)</h4>
+                        <div style="background:var(--bg-element); padding:15px; border-radius:8px;">
+                            <div class="grid-two-columns" style="margin-bottom:15px;">
+                                <div class="form-group">
+                                    <label>آدرس جیمیل شما:</label>
+                                    <input type="email" id="gmailAccountInput" placeholder="example@gmail.com" style="border:1px solid var(--primary);">
+                                </div>
+                                <div class="form-group">
+                                    <label>رمز عبور اپلیکیشن (App Password):</label>
+                                    <input type="password" id="gmailAppPasswordInput" placeholder="xxxx xxxx xxxx xxxx" style="border:1px solid var(--primary);" autocomplete="new-password">
+                                </div>
+                            </div>
+                            <p style="font-size:12px; color:var(--text-muted); margin-bottom:15px; line-height:1.8;">
+                                توجه: به دلیل سیاست امنیتی گوگل، اینجا باید رمز عبور اصلی جیمیل وارد نشود؛ باید از حساب گوگل خود
+                                (Google Account → Security → 2-Step Verification → App Passwords) یک «رمز عبور اپلیکیشن» ۱۶ کاراکتری بسازید و همان را وارد کنید.
+                            </p>
+                            <label style="display:flex; align-items:center; gap:8px; margin-bottom:15px; cursor:pointer;">
+                                <input type="checkbox" id="chkGmailAutoBackupExit" style="width:auto;">
+                                <span>پشتیبان‌گیری خودکار روی جیمیل هنگام «خروج و ذخیره اطلاعات» (فقط در صورت اتصال اینترنت)</span>
+                            </label>
+                            <button class="btn btn-primary" id="btnSaveGmailSettings" style="width:100%; margin-bottom:10px;">💾 ذخیره تنظیمات پشتیبان‌گیری جیمیل</button>
+                            <div class="grid-two-columns" style="margin-bottom:10px;">
+                                <button class="btn btn-danger" id="btnBackupGmail">📤 ارسال بکاپ به جیمیل اکنون</button>
+                                <button class="btn btn-success" id="btnRestoreGmail">بازیابی از جیمیل (راهنما)</button>
+                            </div>
+                            <p id="gmailBackupStatusText" style="font-size:12px; color:var(--text-muted); margin:0;"></p>
+                        </div>
+                    </div>
+
+                    <div class="about-box" style="background:linear-gradient(135deg, rgba(59,130,246,0.08), rgba(15,23,42,0.4)); border:1px solid var(--primary); padding:20px; border-radius:8px; text-align:center; margin-top:25px;">
+                        <img src="assets/hamed-software-logo.png" alt="Hamed Software" style="max-width:220px; width:100%; height:auto; margin-bottom:12px;">
+                        <h3 style="color:var(--primary); margin-bottom:10px;">سیستم مدیریت مالی تخصصی صرافی</h3>
+                        <p style="font-size:14px; color:var(--text-muted); line-height:1.8;">
+                            توسعه و معماری نرم‌افزار توسط: <strong>حامد رجب زاده</strong><br>
+                            سال ساخت و پیاده‌سازی: <strong>۲۰۲۶</strong><br>
+                            نسخه هوشمند ویژه ویندوز و وب<br>
+                            شماره تماس: <strong dir="ltr">۰۷۹۴۵۵۷۳۸۵</strong>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ===== Modal: ایجاد مشتری ===== -->
+    <div id="modalCustomerCreate" class="modal-overlay" style="display:none;">
+        <div class="form-panel modal-box">
+            <h3 style="margin-bottom:15px;">👥 افتتاح حساب مشتری</h3>
+            <div class="form-group"><label>نام کامل / تخلص:</label><input type="text" id="ncName" required></div>
+            <div class="form-group"><label>نوعیت:</label><select id="ncType"><option value="عادی">مشتری عادی</option><option value="صرافی">همکار صرافی</option></select></div>
+            <div class="form-group"><label>شماره تماس:</label><input type="text" id="ncPhone"></div>
+            <div class="form-group"><label>آدرس:</label><input type="text" id="ncAddress"></div>
+            <div style="display:flex; gap:12px; margin-top:20px;">
+                <button class="btn btn-success" id="btnConfirmCreateCustomer" style="flex:1;">✔️ ایجاد حساب</button>
+                <button class="btn btn-danger" id="btnCancelCreateCustomer" style="flex:1;">❌ انصراف</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Modal: ویرایش تراکنش مشتری ===== -->
+    <div id="modalEditCustomer" class="modal-overlay" style="display:none;">
+        <div class="form-panel modal-box">
+            <h4 style="margin-bottom:15px;">✏️ ویرایش تراکنش مشتری</h4>
+            <input type="hidden" id="editCustomerTxId">
+            <div class="form-group"><label>نوعیت:</label><select id="editCustomerType"><option value="رسید">رسید</option><option value="برد">برد</option></select></div>
+            <div class="form-group"><label>اسعار:</label><select id="editCustomerCurrency"><option value="USD">USD</option><option value="AFN">AFN</option><option value="AED">AED</option><option value="PKR">PKR</option><option value="IRT">IRT</option></select></div>
+            <div class="form-group"><label>مبلغ:</label><input type="text" inputmode="decimal" dir="ltr" id="editCustomerAmount" placeholder="مبلغ"></div>
+            <div class="form-group"><label>شرح:</label><input type="text" id="editCustomerDesc" placeholder="شرح"></div>
+            <div style="display:flex; gap:10px; margin-top:15px;">
+                <button class="btn btn-success" id="btnSaveCustomerEdit" style="flex:1;">ذخیره تغییرات</button>
+                <button class="btn btn-danger" id="btnCancelCustomerEdit" style="flex:1;">انصراف</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Modal: ویرایش بیلانس متفرقه ===== -->
+    <div id="modalEditTemp" class="modal-overlay" style="display:none;">
+        <div class="form-panel modal-box">
+            <h4 style="margin-bottom:15px;">✏️ ویرایش تراکنش متفرقه</h4>
+            <input type="hidden" id="editTempId">
+            <div class="form-group"><label>نام:</label><input type="text" id="editTempName" placeholder="نام"></div>
+            <div class="form-group"><label>نوعیت:</label><select id="editTempType"><option value="رسید">رسید</option><option value="برد">برد</option></select></div>
+            <div class="form-group"><label>اسعار:</label><select id="editTempCurrency"><option value="USD">USD</option><option value="AFN">AFN</option><option value="AED">AED</option><option value="PKR">PKR</option><option value="IRT">IRT</option></select></div>
+            <div class="form-group"><label>مبلغ:</label><input type="text" inputmode="decimal" dir="ltr" id="editTempAmount" placeholder="مبلغ"></div>
+            <div class="form-group"><label>شرح:</label><input type="text" id="editTempDesc" placeholder="شرح"></div>
+            <div style="display:flex; gap:10px; margin-top:15px;">
+                <button class="btn btn-success" id="btnSaveTempEdit" style="flex:1;">ذخیره تغییرات</button>
+                <button class="btn btn-danger" id="btnCancelTempEdit" style="flex:1;">انصراف</button>
+            </div>
+        </div>
+    </div>
+
+    <!--
+        [جدید] مودال جزئیات یک «طرف حساب» متفرقه — چون جدول اصلی حالا
+        فقط خلاصه‌ی گروه‌بندی‌شده را نشان می‌دهد، اصلاح/حذف واقعی هر
+        تراکنش خام از همین‌جا انجام می‌شود.
+    -->
+    <div id="modalTempPartyDetail" class="modal-overlay" style="display:none;">
+        <div class="form-panel modal-box" style="max-width:720px;">
+            <h4 id="tempPartyDetailTitle" style="margin-bottom:15px; text-align:center; color:var(--primary);"></h4>
+            <div class="table-responsive" style="max-height:50vh;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="text-align:center;">تاریخ و ساعت</th>
+                            <th style="text-align:center;">نوعیت</th>
+                            <th style="text-align:center;">اسعار</th>
+                            <th style="text-align:center;">مبلغ</th>
+                            <th style="text-align:center;">شرح</th>
+                            <th style="text-align:center;">عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tempPartyDetailTableBody"></tbody>
+                </table>
+            </div>
+            <button class="btn btn-danger" id="btnCloseTempPartyDetail" style="width:100%; margin-top:15px;">بستن</button>
+        </div>
+    </div>
+
+    <!-- ===== Modal: ویرایش عواید/مصارف ===== -->
+    <div id="modalEditProfit" class="modal-overlay" style="display:none;">
+        <div class="form-panel modal-box">
+            <h4 style="margin-bottom:15px;">✏️ ویرایش سود و زیان</h4>
+            <input type="hidden" id="editProfitId">
+            <div class="form-group"><label>نوعیت:</label><select id="editProfitType"><option value="رسید">رسید</option><option value="برد">برد</option></select></div>
+            <div class="form-group"><label>اسعار:</label><select id="editProfitCurrency"><option value="USD">USD</option><option value="AFN">AFN</option><option value="AED">AED</option><option value="PKR">PKR</option><option value="IRT">IRT</option></select></div>
+            <div class="form-group"><label>مبلغ:</label><input type="text" inputmode="decimal" dir="ltr" id="editProfitAmount" placeholder="مبلغ"></div>
+            <div class="form-group"><label>شرح:</label><input type="text" id="editProfitDesc" placeholder="شرح"></div>
+            <div style="display:flex; gap:10px; margin-top:15px;">
+                <button class="btn btn-success" id="btnSaveProfitEdit" style="flex:1;">ذخیره تغییرات</button>
+                <button class="btn btn-danger" id="btnCancelProfitEdit" style="flex:1;">انصراف</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden inputs needed by JS for companyName and logo (not visible in UI) -->
+    <input type="hidden" id="setCompanyName">
+    <input type="file"   id="logoFileInput"  accept="image/*" style="display:none;">
+
+    <!-- ===== Modal: Hidden Admin Panel (CTRL+SHIFT+H) ===== -->
+    <div id="modalHiddenAdmin" class="modal-overlay" style="display:none;">
+        <div class="hidden-panel-box">
+            <h3>🔐 پنل مدیریت مخفی</h3>
+            <div class="form-group">
+                <label>نام صرافی / شرکت:</label>
+                <input type="text" id="adminCompanyName">
+            </div>
+            <div class="form-group">
+                <label>بارگذاری لوگوی رسمی (بدون پس‌زمینه):</label>
+                <input type="file" id="adminLogoFileInput" accept="image/*">
+            </div>
+            <div style="margin-top:10px; text-align:center;">
+                <img id="adminLogoPreview" src="" alt="پیش‌نمایش لوگو" style="display:none; max-height:80px; object-fit:contain; margin-bottom:10px; border-radius:4px;">
+            </div>
+            <div class="form-group">
+                <label>شماره سند بعدی (Next Voucher #):</label>
+                <input type="number" id="adminNextVoucherNum" min="1" step="1" placeholder="مثلاً 1250">
+                <p style="font-size:11px; color:var(--text-muted); margin-top:4px;">
+                    عددی که اینجا وارد می‌کنید، شماره سند معامله‌ی بعدی خواهد بود و از همان عدد به بالا ادامه می‌یابد.
+                    خالی بگذارید تا شماره‌گذاری خودکار فعلی بدون تغییر ادامه یابد.
+                </p>
+            </div>
+            <div style="display:flex; gap:12px; margin-top:20px;">
+                <button class="btn btn-success" id="btnSaveHiddenAdmin" style="flex:1;">💾 ذخیره تغییرات</button>
+                <button class="btn btn-danger"  id="btnCloseHiddenAdmin" style="flex:1;">❌ بستن</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Modal: Password for Hidden Panel ===== -->
+    <div id="modalAdminPassword" class="modal-overlay" style="display:none;">
+        <div class="form-panel modal-box" style="max-width:380px;">
+            <h4 style="margin-bottom:15px; text-align:center; color:var(--primary);">🔐 احراز هویت مدیر</h4>
+            <div class="form-group">
+                <label>رمز عبور:</label>
+                <input type="password" id="adminPasswordInput" placeholder="رمز عبور را وارد کنید...">
+            </div>
+            <div id="adminPasswordError" style="color:var(--danger); font-size:13px; display:none; margin-bottom:10px; text-align:center;">رمز عبور اشتباه است.</div>
+            <div style="display:flex; gap:12px; margin-top:15px;">
+                <button class="btn btn-primary" id="btnConfirmAdminPassword" style="flex:1;">ورود</button>
+                <button class="btn btn-danger"  id="btnCancelAdminPassword"  style="flex:1;">انصراف</button>
+            </div>
+        </div>
+    </div>
+
+    <!--
+        [برطرف شد] مودال جایگزین alert() بومی سیستم‌عامل.
+        علت: کاربر گزارش داد که گاهی، بعد از نمایش یک پیام خطا (که با
+        alert() بومی نمایش داده می‌شد)، فیلدهای فرم ثبت تراکنش دیگر با
+        کلیک موس انتخاب نمی‌شدند — تا وقتی که به یک برنامه‌ی دیگر
+        سوییچ می‌کرد و برمی‌گشت. این دقیقاً یک رفتار شناخته‌شده‌ی
+        Electron/Chromium روی ویندوز است: دیالوگ alert() بومی یک
+        پنجره‌ی جداگانه‌ی سیستم‌عامل است و بعد از بسته شدنش، فوکوس
+        همیشه به‌درستی به Renderer اصلی برنمی‌گردد. راه‌حل قطعی: به‌جای
+        alert() بومی، از یک مودال داخل همان صفحه (HTML/CSS ساده)
+        استفاده می‌شود که هرگز پنجره‌ی سیستم‌عامل جداگانه‌ای باز
+        نمی‌کند، پس این کلاس کامل از باگ فوکوس هرگز رخ نمی‌دهد.
+    -->
+    <div id="modalCustomAlert" class="modal-overlay" style="display:none; z-index:99999;">
+        <div class="form-panel modal-box" style="max-width:420px; text-align:center;">
+            <p id="customAlertMessage" style="font-size:14px; line-height:1.9; white-space:pre-line; margin:10px 0 20px;"></p>
+            <button class="btn btn-primary" id="btnCustomAlertOk" style="min-width:120px;">باشه</button>
+        </div>
+    </div>
+
+    <!--
+        [برطرف شد] جایگزین کامل window.confirm() بومی برای عملیات‌های
+        حذف/بازیابی. علت: confirm() بومی هم دقیقاً همان مشکل alert() را
+        داشت (یک پنجره‌ی جداگانه‌ی سیستم‌عامل که گاهی بعد از بسته شدنش،
+        فوکوس موس/کیبورد به برنامه برنمی‌گشت تا کاربر به یک برنامه‌ی
+        دیگر برود و برگردد) — دقیقاً باگی که چندین‌بار پس از حذف مشتری
+        گزارش شد. چون این مودال هرگز یک پنجره‌ی سیستم‌عامل جداگانه
+        نمی‌سازد، اصلاً امکان گم‌شدن فوکوس بین پنجره‌ها وجود ندارد.
+    -->
+    <div id="modalCustomConfirm" class="modal-overlay" style="display:none; z-index:99999;">
+        <div class="form-panel modal-box" style="max-width:420px; text-align:center;">
+            <p id="customConfirmMessage" style="font-size:14px; line-height:1.9; white-space:pre-line; margin:10px 0 20px;"></p>
+            <div style="display:flex; gap:12px;">
+                <button class="btn btn-danger" id="btnCustomConfirmOk" style="flex:1;">تایید</button>
+                <button class="btn btn-secondary" id="btnCustomConfirmCancel" style="flex:1;">انصراف</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>

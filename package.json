@@ -1,0 +1,70 @@
+{
+  "name": "sarafi-financial-system",
+  "productName": "سیستم مالی صرافی",
+  "version": "1.0.0",
+  "description": "سیستم مدیریت مالی صرافی — بیلانس مشتریان، خزانه، نرخ اسعار و گزارش‌گیری (نسخه دسکتاپ Electron)",
+  "main": "main.js",
+  "author": "Sarafi Financial System",
+  "license": "UNLICENSED",
+  "private": true,
+  "homepage": "./",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win",
+    "postinstall": "electron-builder install-app-deps"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.3.0",
+    "nodemailer": "^6.9.14"
+  },
+  "devDependencies": {
+    "electron": "^31.3.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.sarafi.financial-system",
+    "productName": "سیستم مالی صرافی",
+    "copyright": "Copyright © 2026",
+    "asar": true,
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "database.js",
+      "backup-manager.js",
+      "db/**/*",
+      "index.html",
+      "css/**/*",
+      "js/**/*",
+      "fonts/**/*",
+      "assets/**/*",
+      "package.json",
+      "!**/*.md"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "${productName}-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "سیستم مالی صرافی",
+      "artifactName": "${productName}-Setup-${version}.${ext}"
+    }
+  }
+}
